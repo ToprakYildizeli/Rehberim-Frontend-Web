@@ -66,6 +66,7 @@
 .list {
   max-height: 260px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -139,9 +140,13 @@
 .submenu {
   position: fixed;
   z-index: 60;
-  /* Genişlik JS'te (`SUBMENU_W`): konum hesabı ona dayanıyor. */
+  /* Genişlik JS'te (`SUBMENU_W`): konum hesabı ona dayanıyor. Yükseklik de
+     JS'te hesaplanıyor (görünür alana göre); buradaki değer yedek. */
   max-height: 280px;
   overflow-y: auto;
+  /* Liste sonuna gelince kaydırma ALTTAKİ yüzeye geçmesin: sayfa kayınca alt
+     menü (satırdan koptuğu için) kapanıyor ve pencere yok oluyordu. */
+  overscroll-behavior: contain;
   margin: 0;
   padding: 4px;
   list-style: none;

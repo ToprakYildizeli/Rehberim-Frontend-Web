@@ -51,6 +51,7 @@ export default function TopicPicker({
   const wrapRef = useRef(null);
   const panelRef = useRef(null);
   const listRef = useRef(null);
+  const submenuRef = useRef(null);
   const kapatmaZamani = useRef(null);
 
   const kapat = useCallback(() => {
@@ -71,10 +72,18 @@ export default function TopicPicker({
     return () => document.removeEventListener('mousedown', tiklama);
   }, [open, kapat]);
 
-  // Panel içi kaydırmada alt menü satırdan kopardı; kapatmak en dürüstü.
+  /* Panel içi kaydırmada alt menü satırdan kopardı; kapatmak en dürüstü.
+     Ama alt menünün KENDİ kaydırması onu kapatmamalı: `scroll` olayı yakalama
+     (capture) evresinde window'a da uğruyor, bu yüzden çok alt konulu bir
+     şemsiyede (ör. Optik) listeyi aşağı indirmeye çalışmak pencereyi anında
+     kapatıyordu — alt konuların bir kısmı erişilemez kalıyordu. */
   useEffect(() => {
     if (!submenu) return undefined;
-    const kaydirma = () => setSubmenu(null);
+    const kaydirma = (e) => {
+      const el = submenuRef.current;
+      if (el && (e.target === el || el.contains(e.target))) return;
+      setSubmenu(null);
+    };
     const liste = listRef.current;
     liste?.addEventListener('scroll', kaydirma);
     window.addEventListener('scroll', kaydirma, true);
@@ -122,12 +131,16 @@ export default function TopicPicker({
     const sag = (panel?.right ?? r.right) - 1;
     // Varsayılan SOL; solda yer yoksa sağa düşer.
     const sagda = sol < 8;
+    /* Yükseklik görünür alana göre: kısa pencerede sabit 280px taşıyor ve son
+       satırlar ekranın altında kalıyordu. Taşan liste kendi içinde kayar. */
+    const yuksek = Math.min(280, window.innerHeight - 16);
     setSubmenu({
       id: konuId,
       // Dikeyde satıra hizalı kalıyor ki hangi şemsiyeye ait olduğu okunsun.
-      top: Math.max(8, Math.min(r.top, window.innerHeight - 290)),
+      top: Math.max(8, Math.min(r.top, window.innerHeight - 8 - yuksek)),
       left: sagda ? sag : sol,
       sagda,
+      yuksek,
     });
   }
 
@@ -252,11 +265,22 @@ export default function TopicPicker({
       {open && submenu && acikKonu && (
         <ul
           className={s.submenu}
+          ref={submenuRef}
           /* Panele bakan köşeler düzleşsin: iki liste tek yüzey gibi okunsun. */
           data-side={submenu.sagda ? 'sag' : 'sol'}
-          style={{ top: submenu.top, left: submenu.left, width: SUBMENU_W }}
+          style={{
+            top: submenu.top,
+            left: submenu.left,
+            width: SUBMENU_W,
+            maxHeight: submenu.yuksek,
+          }}
           onMouseEnter={() => clearTimeout(kapatmaZamani.current)}
-          onMouseLeave={() => setSubmenu(null)}
+          /* Satırlardaki gecikmenin aynısı: alt menüden şemsiyeye dönerken
+             (ya da kaydırma çubuğuna giderken) anında kapanmasın. */
+          onMouseLeave={() => {
+            clearTimeout(kapatmaZamani.current);
+            kapatmaZamani.current = setTimeout(() => setSubmenu(null), 180);
+          }}
         >
           {acikKonu.children.map((c) => (
             <li key={c.id}>
