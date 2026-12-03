@@ -20,7 +20,7 @@
  *  `rehberim-backend` projesi ayrı kalmalı — iki tarafın olayları karışırsa
  *  uyarı eşikleri anlamsızlaşıyor), DSN'i aşağıya yazın.
  */
-const SENTRY_DSN = '';
+const SENTRY_DSN = 'https://5f263a5696030b3456520aa1497951b4@o4512038803668992.ingest.de.sentry.io/4512539240169552';
 
 /** Olayların hangi ortamdan geldiğini ayırır.
  *
