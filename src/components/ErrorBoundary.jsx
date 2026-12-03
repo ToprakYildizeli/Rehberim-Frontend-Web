@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Card, EmptyState, Button } from './ui';
+import { hatayiBildir } from '../config/observability.js';
 
 /** Render sırasında patlayan bir ekranı yakalar ve beyaz sayfayı engeller.
  *
@@ -54,8 +55,12 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(hata, info) {
-    // Konsol şimdilik tek kayıt yeri; Sentry'nin tarayıcı tarafı henüz kurulmadı.
+    // Konsol yerelde hâlâ en hızlı kayıt yeri; geliştirirken onu okuyoruz.
     console.error('Ekran açılamadı:', hata, info?.componentStack);
+    // Üretimde Sentry'ye de gider (DSN boşsa sessizce hiçbir şey yapmaz).
+    // Bileşen yığını hata metninden daha çok şey söylüyor: hangi ekranın
+    // hangi parçasında patladığını veriyor, kişisel veri taşımıyor.
+    hatayiBildir(hata, { componentStack: info?.componentStack });
   }
 
   render() {
