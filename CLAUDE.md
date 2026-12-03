@@ -25,6 +25,10 @@ kurallarım için `~/.claude/CLAUDE.md` geçerlidir; burada bu repo'ya özgü ol
 - HTTP: axios (`src/api/client.js`) — JWT ekler, 401'de bir kez refresh dener
 - Lint: `npx oxlint src` · Derleme: `npm run build`
 - **CSS framework yok, state kütüphanesi yok.** Yeni bağımlılık eklemeden önce sor.
+- **`@sentry/react`** (3 Aralık 2026) — tarayıcı tarafı hata izleme. Tek
+  bağımlılık eklemesi; **dinamik import** ile yükleniyor, yani DSN boşken ana
+  parçaya girmiyor. Ayar ve kişisel veri ayıklaması
+  `src/config/observability.js`.
 
 ## Mimari kurallar
 
@@ -59,6 +63,15 @@ kurallarım için `~/.claude/CLAUDE.md` geçerlidir; burada bu repo'ya özgü ol
 - **CI her push'ta aynı ikisini koşuyor** (`.github/workflows/build.yml`):
   `npm ci` + `npx oxlint src` + `npm run build`. `npm ci` kilit dosyası
   `package.json` ile uyuşmuyorsa durur — paket eklerken kilidi de commit'le.
+- ⚠️ **Otomatik test YOK.** CI lint ve derlemeye bakıyor; ekranların
+  çalıştığını kanıtlayan bir şey yok. `npm audit` 3 Aralık 2026'da sıfıra
+  indirildi ve **Dependabot** açıldı (`.github/dependabot.yml`, haftalık) —
+  ama yeşil bir Dependabot PR'ı yalnız "derleniyor" demek; birleştirmeden
+  önce giriş → öğrenci → program akışına elle bak.
+- **Hata izleme:** `ErrorBoundary` yakaladığı hatayı Sentry'ye bildiriyor
+  (`hatayiBildir`). DSN **boş olduğu sürece hiçbir şey gönderilmiyor**;
+  izleme, Sentry'de tarayıcı projesi açılıp DSN yazıldığı gün başlar.
+  Kurulum notu dosyanın başında. Yerelde (localhost) bilerek kapalı.
 - Dev sunucusu genelde kullanıcıda zaten açık (`localhost:5173`). Yeni bir tane
   başlatmadan önce portun boş olduğuna bak.
 

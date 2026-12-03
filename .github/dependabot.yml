@@ -1,0 +1,35 @@
+# Bağımlılık güncellemeleri.
+#
+# 3 Aralık 2026'da `npm audit` **8 yüksek önemli zafiyet** buldu (vite,
+# react-router-dom, source-map-js) ve hiçbiri fark edilmemişti — kilit dosyası
+# donmuş, kimse bakmıyordu. `npm audit fix` sonrası sıfıra indi. Bu dosya aynı
+# boşluğun tekrar açılmasını engelliyor.
+#
+# ⚠️ Bu repo'da otomatik test YOK; CI yalnız lint + derleme koşuyor. Yani bir
+# Dependabot PR'ı yeşil olsa bile ekranların çalıştığını KANITLAMIYOR.
+# Birleştirmeden önce giriş → öğrenci → program akışına elle bakın.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      # Depo kuralı: `feat:`/`fix:` ön eki YOK, Türkçe emir kipi.
+      prefix: "Bağımlılığı güncelle:"
+    groups:
+      # React ve eklentileri birlikte yükselmeli.
+      react:
+        patterns: ["react", "react-dom", "@types/react*", "@vitejs/*"]
+      # Yama sürümleri tek PR'da toplanır; haftada beş ayrı PR gürültü.
+      yamalar:
+        update-types: ["patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "İş akışını güncelle:"

@@ -96,7 +96,11 @@ export function AuthProvider({ children }) {
     const refresh = oku('refresh');
     const access = oku('access');
     if (refresh && access) {
-      try { await apiLogout(refresh, access); } catch (_) {}
+      // Hata BİLEREK yutuluyor ve Sentry'ye de gönderilmiyor: çıkış isteği
+      // ağ yoksa ya da token zaten geçersizse başarısız olur, ikisi de normal.
+      // Önemli olan yerel oturumun her hâlde silinmesi — aşağısı koşulsuz.
+      // (`catch {}` bağlamsız biçim: kullanılmayan bir değişken bırakmıyor.)
+      try { await apiLogout(refresh, access); } catch { /* yoksay */ }
     }
     setAccessToken(null);
     setUser(null);
