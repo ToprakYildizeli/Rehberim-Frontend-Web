@@ -1,1303 +1,550 @@
-/* ─── Layout ─── */
-.page {
+/* Tanıtım sayfası — 7 Aralık 2026'da yeniden yazıldı.
+ *
+ *  ── Görsel fikir ─────────────────────────────────────────────────────────
+ *  Kareli defter. Türkiye'de sınav hazırlığının planı kareli kâğıda yazılır;
+ *  sayfa o yüzeyi taklit ediyor: soluk mavi ızgara, kurşun kalem grisi metin
+ *  ve TEK vurgu olarak kırmızı kalem. Kırmızı yalnız iki yerde kullanılıyor —
+ *  tamamlama işaretleri ve uyum yüzdesi — yani işaretlediği yer gerçekten
+ *  "düzeltme" anlamı taşıyor, süs değil.
+ *
+ *  Sayfanın tamamı SOLA hizalı. Ortalanmış dev başlık + altında iki simetrik
+ *  kart, her SaaS şablonunun açılışı; buradaki açılış ürünün kendisi:
+ *  gerçek bir haftalık tahta. Cesaret tek yerde harcanıyor, gerisi sessiz.
+ *
+ *  ── Neden kendi değişkenleri var ─────────────────────────────────────────
+ *  Uygulamanın teması dört palet × açık/koyu. Tanıtım sayfası bu paletlerden
+ *  bağımsız tek bir kimlik taşıyor (ziyaretçi henüz palet seçmedi), ama
+ *  açık/koyu anahtarı üst menüde duruyor ve çalışmalı. Bu yüzden sayfa kendi
+ *  token setini tanımlıyor ve yalnız `[data-theme='dark']` ile çeviriyor.
+ *  Bileşenlerde sabit renk YOK; hepsi aşağıdaki değişkenlerden geliyor.
+ */
+
+.sayfa {
+  --kagit: #fbfaf8;
+  --kagit-alt: #f3f1ec;
+  --izgara: rgba(47, 95, 168, 0.1);
+  --murekkep: #15212c;
+  --kursun: #5c6773;
+  --cizgi: #ddd8ce;
+  --kalem: #c0392b;        /* kırmızı kalem — tek vurgu */
+  --mavi: #2f5fa8;         /* eylem rengi */
+  --mat: #2f5fa8;
+  --fen: #1f7a5a;
+  --soz: #8a5a2b;
+  --deneme: #6b4a8f;
+
+  background: var(--kagit);
+  color: var(--murekkep);
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
+  /* Kareli kâğıt. 28px'lik kare, ekranda okunur ama metnin altında kalır. */
+  background-image:
+    linear-gradient(var(--izgara) 1px, transparent 1px),
+    linear-gradient(90deg, var(--izgara) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-.sectionInner {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 32px;
-  width: 100%;
+:global([data-theme='dark']) .sayfa {
+  --kagit: #121a21;
+  --kagit-alt: #182028;
+  --izgara: rgba(140, 180, 230, 0.07);
+  --murekkep: #e9eff4;
+  --kursun: #9aa7b4;
+  --cizgi: #27333d;
+  --kalem: #e8705f;
+  --mavi: #6ea3e8;
+  --mat: #6ea3e8;
+  --fen: #4bbd90;
+  --soz: #d0a06a;
+  --deneme: #b08ad4;
 }
 
-/* ─── Navbar ─── */
+/* ─────────────────────────────────────────────────────────────── Menü ─── */
+
 .nav {
   position: sticky;
   top: 0;
-  z-index: 100;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  transition: background 0.2s;
+  z-index: 20;
+  background: color-mix(in srgb, var(--kagit) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--cizgi);
 }
 
-.navInner {
-  max-width: 1160px;
+.navIc,
+.bolumIc {
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 0 32px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-/* .brand ve .footerBrand artık birer <svg>; logo rengi buradaki `color`'dan
-   miras alınıyor (currentColor). */
-.brand { color: var(--text); flex-shrink: 0; }
-
-
-.navRight {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.navLink {
-  font-size: var(--fs-md);
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  padding: 7px 14px;
-  border-radius: 8px;
-  transition: color 0.15s, background 0.15s;
-}
-
-.navLink:hover {
-  color: var(--text);
-  background: var(--bg-alt);
-}
-
-/* `navLink` artık menü açan bir `<button>`; tarayıcı varsayılanları sıfırlanıyor. */
-.navLink {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-/* ─── Giriş menüsü ───
-   İki ürünün paneli ayrı adreste; hangisine girileceği soruluyor. */
-.loginWrap {
-  position: relative;
-  display: inline-flex;
-}
-
-.loginBackdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-}
-
-.loginMenu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  min-width: 260px;
-  padding: 6px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-}
-
-.loginMenuHead {
-  padding: 8px 12px 6px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.loginOption {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  text-decoration: none;
-  color: var(--text);
-  transition: background 0.15s;
-}
-
-.loginOption strong { font-size: var(--fs-md); font-weight: 600; }
-.loginOption span { font-size: var(--fs-sm); color: var(--text-secondary); }
-
-.loginOption:hover { background: var(--bg-alt); }
-
-/* LGS yayına girmeden önceki hâl: tıklanamaz. */
-.loginOptionOff { opacity: 0.55; cursor: default; }
-.loginOptionOff:hover { background: none; }
-
-.navCta {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: #fff;
-  text-decoration: none;
-  padding: 8px 18px;
-  border-radius: 8px;
-  background: var(--accent);
-  transition: background 0.15s;
-}
-
-.navCta:hover { background: var(--accent-hover); }
-
-/* `navCta` ve hero'daki birincil düğme artık `<button>`: kayıt formu YKS
-   dalının içinde olduğu için önce ürünü değiştirip sonra kaydırıyorlar. */
-.navCta,
-.btnPrimary {
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-/* ─── Hero ─── */
-.hero {
-  background: var(--hero-gradient);
-  padding: 80px 0 72px;
-  transition: background 0.2s;
-}
-
-.heroInner {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 32px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 64px;
-  align-items: center;
-}
-
-.heroText {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--accent-badge);
-  color: var(--accent-text);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 6px 14px;
-  border-radius: 20px;
-  margin-bottom: 24px;
-}
-
-.badgePulse {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(0.8); }
-}
-
-.heroTitle {
-  font-size: clamp(2.2rem, 4vw, 3.2rem);
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  margin: 0 0 20px;
-}
-
-.heroHighlight {
-  color: var(--accent);
-}
-
-.heroSubtitle {
-  font-size: var(--fs-xl);
-  color: var(--text-secondary);
-  line-height: 1.75;
-  margin: 0 0 36px;
-  max-width: 460px;
-}
-
-.heroCta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
-.btnPrimary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--accent);
-  color: #fff;
-  padding: 13px 24px;
-  border-radius: 10px;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s, transform 0.1s;
-}
-
-.btnPrimary:hover { background: var(--accent-hover); transform: translateY(-1px); }
-
-.btnGhost {
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--fs-lg);
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  padding: 13px 20px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border);
-  background: var(--bg-card);
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.btnGhost:hover { border-color: var(--accent); color: var(--accent); }
-
-.heroNote {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  margin: 0;
-}
-
-/* ─── Ürün seçimi (hero) ───
-   Hero artık iki ürünü tanıtıyor, o yüzden iki sütunlu `.heroInner` yerine
-   ortalanmış tek sütun. Kartlar altta yan yana duruyor. */
-.heroPick {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.heroPick .heroTitle { margin-bottom: 18px; }
-
-/* Hero'nun kendi alt başlığı sola dayalı ve 460px: ortalanmış düzende
-   genişletilip ortalanıyor. */
-.heroPick .heroSubtitle {
-  max-width: 640px;
-  margin-left: auto;
-  margin-right: auto;
-  margin-bottom: 44px;
-}
-
-.productGrid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-  width: 100%;
-  margin-bottom: 28px;
-  text-align: left;
-}
-
-/* Kartın vurgu rengi satır içinden (`--card-accent`) geliyor: iki ürün iki
-   renk taşıyor ama ikisi de paletin kendi `--accent`'ine düşmesin diye
-   sabit değer veriliyor. Geri kalan her şey tema değişkenlerinden. */
-.productCard {
-  display: flex;
-  flex-direction: column;
-  padding: 28px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--card-accent, var(--accent));
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  transition: box-shadow 0.2s, transform 0.2s, border-color 0.15s;
-}
-
-.productCard:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-3px);
-}
-
-.productHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.productTag {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--card-accent, var(--accent));
-}
-
-.productSoon {
-  font-size: var(--fs-3xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 3px 10px;
-}
-
-.productTitle {
-  font-size: var(--fs-4xl);
-  font-weight: 700;
-  color: var(--text);
-  margin: 0 0 10px;
-  letter-spacing: -0.02em;
-}
-
-.productDesc {
-  font-size: var(--fs-md);
-  color: var(--text-secondary);
-  line-height: 1.7;
-  margin: 0 0 18px;
-}
-
-.productList {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.productList li {
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-  padding-left: 20px;
-  position: relative;
-  line-height: 1.5;
-}
-
-.productList li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 7px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--card-accent, var(--accent));
-}
-
-/* Kartın alt sırası: birincil eylem + "Ayrıntılar". `margin-top: auto` iki
-   kartın düğmelerini aynı hizaya getiriyor (listeler farklı uzunlukta). */
-.productCta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: auto;
-}
-
-/* 14 Ekim 2026'dan beri `<button>` (çapa değil): ürün sekmesini değiştiriyor,
-   sayfa içinde bir yere kaydırmıyor. Tarayıcı varsayılanları sıfırlanıyor. */
-.productMore {
-  font-size: var(--fs-md);
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color 0.15s;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.productMore:hover { color: var(--accent); }
-
-/* LGS henüz dağıtılmadığı için bağlantı yerine duran, tıklanamaz etiket.
-   `btnPrimary` ile aynı ölçüde ama renksiz — yanıltıcı bir düğme olmasın. */
-.btnDisabled {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 13px 24px;
-  border-radius: 10px;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-alt);
-  border: 1.5px solid var(--border);
-  cursor: default;
-}
-
-/* ─── Ürün dalları (#yks / #lgs) ───
-   İkisi de hero'nun iki sütunlu düzenini ödünç alıyor; aradaki tek fark
-   zemin ve üst kenarlık. */
-.branch {
-  padding: 76px 0;
-  /* İki dal da aynı zemini taşıyor; komşu bölüm de `--bg-alt` olduğunda
-     (LGS dalı kayıt bölümünün hemen altında) ayrımı alt/üst kenarlık
-     veriyor, yoksa iki bant tek bloğa dönüşüyor. */
-  background: var(--bg-alt);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  transition: background 0.2s;
-}
-
-.branchTitle {
-  font-size: clamp(1.5rem, 2.6vw, 2rem);
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  margin: 0 0 18px;
-}
-
-.branch .heroSubtitle { margin-bottom: 24px; }
-
-.branch .checkList { margin-bottom: 28px; }
-
-/* ─── Dashboard Preview ─── */
-.heroVisual {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.previewGlow {
-  position: absolute;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.15) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-.preview {
-  background: var(--preview-bg);
-  border: 1px solid var(--preview-border);
-  border-radius: 14px;
-  box-shadow: var(--shadow-lg);
-  width: 100%;
-  max-width: 380px;
-  overflow: hidden;
-  transform: perspective(1200px) rotateY(-6deg) rotateX(2deg);
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
-.preview:hover {
-  transform: perspective(1200px) rotateY(-2deg) rotateX(1deg);
-  transition: transform 0.4s ease;
-}
-
-.previewBar {
-  background: var(--preview-bar);
-  border-bottom: 1px solid var(--preview-border);
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.previewDots {
-  display: flex;
-  gap: 5px;
-}
-
-.previewDots span {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.previewBarTitle {
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  letter-spacing: 0.02em;
-  margin-left: 2px;
-}
-
-.previewBody {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.previewGreet {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.previewGreetName {
-  margin: 0 0 3px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.previewGreetSub {
-  margin: 0;
-  font-size: var(--fs-2xs);
-  color: var(--text-muted);
-}
-
-.previewMonth {
-  font-size: var(--fs-2xs);
-  font-weight: 500;
-  color: var(--accent);
-  background: var(--accent-badge);
-  padding: 3px 8px;
-  border-radius: 6px;
-}
-
-.previewSectionLabel {
-  margin: 0 0 8px;
-  font-size: var(--fs-3xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-
-.previewStudent {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.previewAvatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.previewStudentInfo {
-  flex: 1;
-  min-width: 0;
-}
-
-.previewStudentHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.previewStudentName {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.previewStudentPct {
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-}
-
-.previewProgressBg {
-  height: 4px;
-  background: var(--preview-progress-bg);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-bottom: 3px;
-}
-
-.previewProgressFill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.6s ease;
-}
-
-.previewStudentGrade {
-  font-size: var(--fs-3xs);
-  color: var(--text-muted);
-}
-
-.previewDivider {
-  height: 1px;
-  background: var(--preview-border);
-  margin: 10px 0;
-}
-
-.previewExam {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 7px;
-}
-
-.previewExamSubject {
-  font-size: var(--fs-2xs);
-  color: var(--text-secondary);
-  width: 62px;
-  flex-shrink: 0;
-}
-
-.previewExamBarBg {
-  flex: 1;
-  height: 5px;
-  background: var(--preview-progress-bg);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.previewExamBarFill {
-  height: 100%;
-  border-radius: 3px;
-}
-
-.previewExamNet {
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  color: var(--text);
-  width: 30px;
-  text-align: right;
-}
-
-/* ─── Stats ─── */
-/* ─── Features ─── */
-.features {
-  padding: 88px 0;
-  background: var(--bg);
-  transition: background 0.2s;
-}
-
-.sectionTag {
-  display: inline-block;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-  margin-bottom: 12px;
-}
-
-.sectionTitle {
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: 700;
-  color: var(--text);
-  margin: 0 0 12px;
-  letter-spacing: -0.02em;
-}
-
-.sectionSub {
-  font-size: var(--fs-xl);
-  color: var(--text-secondary);
-  margin: 0 0 52px;
-  max-width: 560px;
-  line-height: 1.7;
-}
-
-.featureGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.featureCard {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 28px 24px;
-  transition: box-shadow 0.2s, transform 0.2s, background 0.2s, border-color 0.2s;
-}
-
-.featureCard:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-3px);
-}
-
-.featureIcon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 16px;
-}
-
-.featureTitle {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text);
-  margin: 0 0 8px;
-}
-
-.featureDesc {
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-  line-height: 1.65;
-  margin: 0;
-}
-
-/* ─── How It Works ─── */
-.howItWorks {
-  background: var(--bg-alt);
-  padding: 88px 0;
-  border-top: 1px solid var(--border);
-  transition: background 0.2s;
-}
-
-.steps {
-  display: flex;
-  align-items: flex-start;
-  gap: 0;
-  margin-top: 0;
-}
-
-.step {
-  flex: 1;
   padding: 0 24px;
 }
 
-.step:first-child { padding-left: 0; }
-.step:last-child { padding-right: 0; }
-
-.stepConnector {
-  flex-shrink: 0;
-  width: 80px;
-  height: 1px;
-  border-top: 2px dashed var(--border);
-  margin-top: 28px;
-}
-
-.stepNum {
-  font-size: var(--fs-7xl);
-  font-weight: 700;
-  color: var(--accent);
-  opacity: 0.3;
-  line-height: 1;
-  margin-bottom: 14px;
-  letter-spacing: -0.03em;
-}
-
-.stepTitle {
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  color: var(--text);
-  margin: 0 0 10px;
-}
-
-.stepDesc {
-  font-size: var(--fs-md);
-  color: var(--text-secondary);
-  line-height: 1.7;
-  margin: 0;
-}
-
-/* ─── Roles ─── */
-.roles {
-  padding: 88px 0;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
-  transition: background 0.2s;
-}
-
-.rolesGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-
-.roleCard {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 36px;
-  transition: background 0.2s, border-color 0.2s;
-}
-
-.roleHead {
+.navIc {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
+  gap: 32px;
+  height: 64px;
 }
 
-.roleIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+.marka { flex-shrink: 0; }
+
+.navBaglar {
   display: flex;
+  gap: 24px;
+  margin-right: auto;
+}
+
+.navBag {
+  color: var(--kursun);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+}
+
+.navBag:hover { color: var(--murekkep); border-bottom-color: var(--murekkep); }
+
+.navSag { display: flex; align-items: center; gap: 14px; }
+
+.navGiris {
+  color: var(--murekkep);
+  text-decoration: none;
+  font-size: 0.9375rem;
+}
+
+.navGiris:hover { text-decoration: underline; }
+
+/* ───────────────────────────────────────────────────────────── Düğme ─── */
+
+.btnAna {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  background: var(--murekkep);
+  color: var(--kagit);
+  border: 1px solid var(--murekkep);
+  border-radius: 6px;
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-/* Hangi platformdan kullanıldığını söyleyen rozet (Web / Mobil). */
-.roleTag {
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 4px 10px;
-  border: 1px solid;
-  border-radius: 999px;
+.btnAna:hover { background: transparent; color: var(--murekkep); }
+.btnAna:disabled { opacity: 0.55; cursor: progress; }
+
+.btnIkincil {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 0.9375rem;
+  color: var(--murekkep);
+  text-decoration: none;
+  background: var(--kagit);
 }
 
-.roleCard h3 {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  color: var(--text);
+.btnIkincil:hover { border-color: var(--murekkep); }
+
+.link { color: var(--mavi); }
+
+/* ────────────────────────────────────────────────────────── Kahraman ─── */
+
+.kahraman { padding: 72px 0 88px; }
+
+.kahramanIc {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 56px;
+  align-items: center;
+}
+
+/* Başlık sayfanın en yüksek sesi. Tek kelime renklendirilmiyor, italik
+   yapılmıyor: üç kısa cümle zaten ritmi taşıyor. */
+.baslik {
+  font-size: clamp(2.25rem, 1.3rem + 2.9vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin: 0 0 24px;
+}
+
+.girisMetni {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--kursun);
+  max-width: 46ch;
+  margin: 0 0 28px;
+}
+
+.kahramanEylem { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+.kahramanNot { font-size: 0.875rem; color: var(--kursun); }
+
+/* ──────────────────────────────────────────────────────────── Tahta ─── */
+
+.tahta {
+  background: var(--kagit-alt);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.tahtaUst {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.tahtaHafta { font-weight: 600; font-size: 0.9375rem; }
+
+/* Uyum yüzdesi kırmızı kalemle — sayfadaki iki kırmızıdan biri. */
+.tahtaUyum { font-size: 0.875rem; color: var(--kalem); font-weight: 600; }
+
+.tahtaIzgara {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tahtaGunBas {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding-bottom: 7px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--cizgi);
+}
+
+.tahtaGunAd { font-size: 0.8125rem; font-weight: 600; }
+.tahtaGunNo { font-size: 0.75rem; color: var(--kursun); }
+
+.blok {
+  background: var(--kagit);
+  border: 1px solid var(--cizgi);
+  border-left: 3px solid var(--blok-renk);
+  border-radius: 5px;
+  padding: 8px 9px;
+  margin-bottom: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* Sayfadaki TEK hareket: tahta bir kez yerine otururken bloklar sırayla
+     düşüyor. Kaydırmada tekrarlamıyor, kartlarda hover animasyonu yok. */
+  animation: otur 420ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  animation-delay: var(--gecikme, 0ms);
+}
+
+.blok_mat { --blok-renk: var(--mat); }
+.blok_fen { --blok-renk: var(--fen); }
+.blok_soz { --blok-renk: var(--soz); }
+.blok_deneme { --blok-renk: var(--deneme); }
+
+@keyframes otur {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blok { animation: none; }
+}
+
+.blokUst { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+.blokDers {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--blok-renk);
+}
+
+.blokKonu { font-size: 0.8125rem; line-height: 1.3; }
+.blokSure { font-size: 0.6875rem; color: var(--kursun); }
+
+/* Üç durumlu işaret — kırmızı kalem. */
+.isaret {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--kalem);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.isaretBos {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--cizgi);
+  border-radius: 2px;
+}
+
+/* ─────────────────────────────────────────────────────────── Bölüm ─── */
+
+.maarif, .taraflar, .kayit, .sss { padding: 80px 0; border-top: 1px solid var(--cizgi); }
+
+.maarif { background: var(--kagit-alt); }
+
+.bolumBaslik {
+  font-size: clamp(1.5rem, 1.1rem + 1.3vw, 2.125rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  margin: 0 0 18px;
+  max-width: 24ch;
+}
+
+.altBaslik { font-size: 1.125rem; font-weight: 700; margin: 0 0 12px; }
+
+.bolumMetin {
+  font-size: 1rem;
+  line-height: 1.68;
+  color: var(--kursun);
+  max-width: 62ch;
   margin: 0 0 16px;
 }
 
-.roleList {
-  list-style: none;
-  padding: 0;
+.bolumMetin strong { color: var(--murekkep); }
+
+.bolumMetinKucuk {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--kursun);
+  max-width: 62ch;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  padding-left: 14px;
+  border-left: 2px solid var(--cizgi);
 }
 
-.roleList li {
-  font-size: var(--fs-md);
-  color: var(--text-secondary);
-  padding-left: 20px;
+/* ───────────────────────────────────────────────────────── Maarif ─── */
+
+.maarifGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.konuKart {
+  background: var(--kagit);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  padding: 20px 22px;
+}
+
+.konuSatir { padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
+.konuSatir:first-child { padding-top: 0; }
+
+.konuDers { font-size: 0.75rem; font-weight: 700; color: var(--kursun); }
+
+.konuListe { list-style: none; margin: 6px 0 0; padding: 0; }
+.konuListe li { font-size: 0.9375rem; line-height: 1.55; }
+
+.konuAlt { font-size: 0.75rem; color: var(--kursun); margin: 12px 0 0; }
+
+/* ───────────────────────────────────────────────────────── Roller ─── */
+
+.rolAkis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 36px 0 64px;
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Kart değil, akış: üç sütun tek bir çerçeveyi paylaşıyor ve aralarındaki
+   çizgi veri akışının yönünü gösteriyor. Ayrı ayrı kutulanmış üç kart,
+   birbirine bağlı olmayan üç şey gibi okunurdu. */
+.rol {
+  padding: 22px;
+  border-left: 1px solid var(--cizgi);
+  background: var(--kagit);
+}
+
+.rol:first-child { border-left: 0; }
+
+.rolBas { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.rolAd { font-size: 1.125rem; font-weight: 700; margin: 0; }
+.rolIs { font-size: 0.8125rem; font-weight: 600; color: var(--kalem); }
+.rolNerede { font-size: 0.75rem; color: var(--kursun); margin-left: auto; }
+
+.rolListe { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 9px; }
+
+.rolListe li {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  padding-left: 14px;
   position: relative;
-  line-height: 1.5;
 }
 
-.roleList li::before {
-  content: '✓';
+.rolListe li::before {
+  content: '';
   position: absolute;
   left: 0;
-  color: var(--accent);
-  font-weight: 700;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--cizgi);
 }
 
-/* ─── Footer ─── */
-.footer {
-  background: var(--footer-bg);
-  padding: 32px 0;
-  transition: background 0.2s;
-}
-
-.footerInner {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.footerTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.footerLinks {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.footerLinks a {
-  font-size: var(--fs-sm);
-  color: var(--footer-text);
-  text-decoration: none;
-  transition: color 0.15s;
-}
-
-.footerLinks a:hover { color: #fff; }
-
-.footerBrand { color: #fff; flex-shrink: 0; }
-
-.footerCopy {
-  font-size: var(--fs-sm);
-  color: var(--footer-text);
-}
-
-/* ─── Navbar bölüm bağlantıları ─── */
-.navLinks {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.navSection {
-  font-size: var(--fs-md);
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  padding: 7px 12px;
-  border-radius: 8px;
-  transition: color 0.15s, background 0.15s;
-  white-space: nowrap;
-}
-
-.navSection:hover { color: var(--text); background: var(--bg-alt); }
-
-/* Menüdeki YKS/LGS de artık düğme — seçili ürünü değiştiriyor. */
-.navSection {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.navSectionActive { color: var(--accent); background: var(--accent-subtle); }
-
-/* ─── Ürün sekmesi ───
-   İki ürün alt alta akmak yerine buradan seçiliyor. Segment görünümü:
-   dış kapsayıcı çerçeveyi ve zemini taşıyor, seçili düğme yüzeye çıkıyor. */
-.switchBar {
-  display: flex;
-  justify-content: center;
-  padding: 28px 20px 0;
-}
-
-.switch {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.switchBtn {
-  padding: 10px 22px;
-  border: none;
-  border-radius: 9px;
-  background: none;
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
-}
-
-.switchBtn:hover { color: var(--text); }
-
-.switchBtnActive {
-  background: var(--bg-card);
-  color: var(--accent);
-  box-shadow: var(--shadow);
-}
-
-@media (max-width: 480px) {
-  .switchBtn { padding: 10px 14px; font-size: var(--fs-sm); }
-}
-
-/* ─── Görsel yer tutucu (ekran görüntüleri sonra gelecek) ─── */
-.mediaRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin-top: 36px;
-  justify-items: center;
-}
-
-@media (max-width: 560px) {
-  .mediaRow { grid-template-columns: 1fr; }
-}
-
-/* Mobil uygulama ekran görüntüleri (15 Ekim 2026'ya kadar kesik çizgili yer
-   tutucuydu). Telefon görüntüsü dik ve uzun; yüksekliği sınırlanmazsa iki
-   görsel bölümü tek başına ikiye katlıyor. */
-.appShot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
+.rolYapamaz {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--kursun);
   margin: 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--cizgi);
 }
 
-.appShot img {
-  width: auto;
-  max-width: 100%;
-  max-height: 560px;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  box-shadow: var(--shadow);
-  background: var(--bg-card);
-}
+/* ──────────────────────────────────────────── Öğrenci / veli tarafı ─── */
 
-.appShot figcaption {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  text-align: center;
-}
-
-/* ─── Kayıt ─── */
-.signup {
-  padding: 88px 0;
-  background: var(--bg-alt);
-  border-top: 1px solid var(--border);
-  transition: background 0.2s;
-}
-
-/* Sol sütun anlatım, sağ sütun form. Form biraz daha dar: alanlar ikişerli
-   dizildiğinde satırlar okunur genişlikte kalıyor. */
-.signupGrid {
+.uygulama {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 48px;
   align-items: center;
 }
 
-.signupIntro .sectionSub { margin-bottom: 24px; }
+.uygulamaBaglar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
-.checkList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.ekranlar { display: flex; gap: 20px; justify-content: center; }
+
+.ekran { margin: 0; text-align: center; }
+
+.ekran img {
+  width: 100%;
+  max-width: 190px;
+  height: auto;
+  border: 1px solid var(--cizgi);
+  border-radius: 14px;
+  display: block;
 }
 
-.checkList li {
-  font-size: var(--fs-md);
-  color: var(--text-secondary);
-  padding-left: 22px;
-  position: relative;
-  line-height: 1.5;
-}
+.ekran figcaption { font-size: 0.75rem; color: var(--kursun); margin-top: 8px; }
 
-.checkList li::before {
-  content: '✓';
-  position: absolute;
-  left: 0;
-  color: var(--accent);
-  font-weight: 700;
-}
+/* ──────────────────────────────────────────────────────────── Kayıt ─── */
 
-.signupCard {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 32px;
-  box-shadow: var(--shadow);
-}
-
-.signupForm { display: flex; flex-direction: column; gap: 16px; }
-
-.signupRow {
+.kayitGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 48px;
+  align-items: start;
 }
+
+.kayitKart {
+  background: var(--kagit-alt);
+  border: 1px solid var(--cizgi);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.form { display: grid; gap: 14px; }
+
+.formSatir { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text-secondary);
-  min-width: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--kursun);
 }
 
 .input {
-  width: 100%;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  background: var(--kagit);
+  color: var(--murekkep);
   padding: 10px 12px;
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: 0.9375rem;
   font-weight: 400;
-  color: var(--text);
-  background: var(--bg);
-  border: 1.5px solid var(--border);
-  border-radius: 9px;
-  /* `outline: none` kaldırıldı: görünür odak index.css'teki ortak
-     `:focus-visible` katmanından geliyor (WCAG 2.4.7). */
-  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-badge);
-}
+.input:focus { outline: 2px solid var(--mavi); outline-offset: 1px; border-color: transparent; }
 
-.fieldError { font-size: var(--fs-xs); font-weight: 500; color: var(--error); }
+.fieldError, .formError { color: var(--kalem); font-size: 0.8125rem; font-weight: 500; }
+.formError { margin: 0; }
 
-.formError {
-  font-size: var(--fs-sm);
-  color: var(--error);
-  background: var(--error-bg);
-  border: 1px solid var(--error-border);
-  border-radius: 9px;
-  padding: 10px 12px;
-  margin: 0;
-}
+.formAlt { font-size: 0.875rem; color: var(--kursun); margin: 0; text-align: center; }
 
-.signupFoot {
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-  text-align: center;
-  margin: 4px 0 0;
-}
+/* ────────────────────────────────────────────────────────── Sorular ─── */
 
-.link { color: var(--accent); text-decoration: none; font-weight: 600; }
-.link:hover { text-decoration: underline; }
+.sssListe { border-top: 1px solid var(--cizgi); max-width: 72ch; }
 
-/* ─── SSS ─── */
-.faq {
-  padding: 88px 0;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
-  transition: background 0.2s;
-}
+.soru { border-bottom: 1px solid var(--cizgi); }
 
-.faqList {
+.soruBas {
+  width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 820px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 18px 0;
+  cursor: pointer;
 }
 
-.faqItem {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  transition: border-color 0.15s, background 0.2s;
+.soruIsaret { color: var(--kursun); font-size: 1.25rem; line-height: 1; }
+
+.soruCevap {
+  font-size: 0.9375rem;
+  line-height: 1.68;
+  color: var(--kursun);
+  margin: 0 0 18px;
+  max-width: 68ch;
 }
 
-.faqItem[open] { border-color: var(--accent); }
+/* ───────────────────────────────────────────────────────────── Altlık ─── */
 
-.faqQuestion {
+.altlik { padding: 36px 0; border-top: 1px solid var(--cizgi); }
+
+.altlikGrid {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-  list-style: none;
+  gap: 24px;
+  flex-wrap: wrap;
 }
 
-/* Safari'nin varsayılan üçgen işaretini kaldır — kendi chevron'umuz var. */
-.faqQuestion::-webkit-details-marker { display: none; }
+.altlikBaglar { display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.875rem; }
 
-.faqChevron {
-  color: var(--text-muted);
-  flex-shrink: 0;
-  transition: transform 0.2s;
+/* ───────────────────────────────────────────────────────────── Dar ekran ─── */
+
+@media (max-width: 960px) {
+  .kahramanIc,
+  .maarifGrid,
+  .uygulama,
+  .kayitGrid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+
+  .rolAkis { grid-template-columns: minmax(0, 1fr); }
+  .rol { border-left: 0; border-top: 1px solid var(--cizgi); }
+  .rol:first-child { border-top: 0; }
+
+  /* Tahta beş sütunla sığmıyor; yatay kaydırılıyor ki bloklar okunur kalsın.
+     Günleri alt alta yığmak haftayı bir hafta gibi göstermiyor. */
+  .tahtaIzgara {
+    grid-template-columns: repeat(5, 150px);
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
 }
 
-.faqItem[open] .faqChevron { transform: rotate(180deg); color: var(--accent); }
-
-.faqAnswer {
-  margin: 0;
-  padding: 0 22px 20px;
-  font-size: var(--fs-md);
-  line-height: 1.75;
-  color: var(--text-secondary);
-}
-
-/* ─── İletişim ─── */
-.contact {
-  padding: 88px 0;
-  background: var(--bg-alt);
-  border-top: 1px solid var(--border);
-  transition: background 0.2s;
-}
-
-.contactGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.contactCard {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 26px 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  text-decoration: none;
-  transition: box-shadow 0.2s, transform 0.2s, border-color 0.15s;
-}
-
-a.contactCard:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
-
-.contactIcon {
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-badge);
-  color: var(--accent);
-  margin-bottom: 8px;
-}
-
-.contactLabel {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-
-.contactValue { font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
-
-/* ─── Duyarlı düzen ───
-   Sayfanın tamamı tek sütuna iniyor. Tanıtım sayfası en çok telefonda
-   açılan sayfa; ızgaralar sabit sütun sayısıyla bırakılamaz. */
-@media (max-width: 1040px) {
-  .featureGrid { grid-template-columns: repeat(2, 1fr); }
-  .productGrid { grid-template-columns: 1fr; }
-  .rolesGrid { grid-template-columns: 1fr; }
-  .contactGrid { grid-template-columns: 1fr; }
-  .signupGrid { grid-template-columns: 1fr; gap: 32px; }
-  .navLinks { display: none; }
-}
-
-@media (max-width: 900px) {
-  .heroInner { grid-template-columns: 1fr; gap: 48px; }
-  /* Tek sütuna inince LGS dalındaki önizleme metinden ÖNCE geliyor (DOM'da
-     ilk o var). Metin önce okunsun diye sırası çevriliyor. */
-  .branch .heroInner { display: flex; flex-direction: column-reverse; }
-  .branch { padding: 56px 0; }
-  .steps { flex-direction: column; gap: 28px; }
-  .stepConnector { display: none; }
-  .step { padding: 0 !important; }
-}
-
-@media (max-width: 680px) {
-  .sectionInner,
-  .heroInner,
-  .navInner,
-  .footerInner { padding-left: 20px; padding-right: 20px; }
-  .featureGrid { grid-template-columns: 1fr; }
-  .mediaRow { grid-template-columns: 1fr; }
-  .signupRow { grid-template-columns: 1fr; }
-  .signupCard { padding: 24px 20px; }
-  .hero { padding: 56px 0 48px; }
-  .heroPick { padding-left: 20px; padding-right: 20px; }
-  .productCard { padding: 22px; }
-  .features, .howItWorks, .roles, .signup, .faq, .contact { padding: 56px 0; }
-  .navLink { display: none; }
-  .footerTop { flex-direction: column; align-items: flex-start; gap: 14px; }
+@media (max-width: 640px) {
+  .navBaglar { display: none; }
+  .kahraman { padding: 44px 0 56px; }
+  .maarif, .taraflar, .kayit, .sss { padding: 56px 0; }
+  .formSatir { grid-template-columns: minmax(0, 1fr); }
 }

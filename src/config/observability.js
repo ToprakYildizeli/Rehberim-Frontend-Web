@@ -6,7 +6,7 @@
  *  söylemiyordu — yani rehberin yaşadığı hatayı ancak rehber söylerse
  *  öğreniyorduk. Ücretli kullanıcı söylemiyor, aboneliği bırakıyor.
  *
- *  **DSN neden kodda.** `api/client.js` ve `config/products.js` ile aynı
+ *  **DSN neden kodda.** `api/client.js` ve `config/apps.js` ile aynı
  *  gerekçe: Vercel repo'daki `.env*` dosyalarını derlemeye dahil etmiyor ve
  *  panelinde `VITE_` önekli değişkeni kaydettirmiyor. Sentry DSN'i zaten
  *  **gizli bir değer değil** — tasarımı gereği istemciye gömülür ve yalnız
