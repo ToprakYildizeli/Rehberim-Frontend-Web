@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Avatar, Card, EmptyState, PillGroup, SearchInput } from '../ui';
+import { Avatar, Card, EmptyState, SearchInput, Select } from '../ui';
 import { compareBySurname, firstNamesOf, letterOf, surnameOf } from './directoryUtils';
 import s from './Directory.module.css';
 
@@ -87,18 +87,26 @@ export default function Directory({
           onChange={(e) => setQuery(e.target.value)}
         />
 
-        {filters.map((f) => (
-          <div key={f.key} className={s.filter}>
-            <span className={s.filterLabel}>{f.label}</span>
-            <PillGroup
-              wrap
-              className={s.filterPills}
-              options={f.options}
-              value={picked[f.key]}
-              onChange={(v) => setPicked((prev) => ({ ...prev, [f.key]: v }))}
-            />
+        {/* Süzgeçler açılır liste: dar sol sütunda hap şeridi alt satıra taşıyor
+            ve şeridin yuvarlak zemini dağılıyordu (kullanıcı, 1 Ocak 2027). */}
+        {filters.length > 0 && (
+          <div className={s.filters}>
+            {filters.map((f) => (
+              <label key={f.key} className={s.filter}>
+                <span className={s.filterLabel}>{f.label}</span>
+                <Select
+                  className={s.filterSelect}
+                  value={picked[f.key]}
+                  onChange={(e) => setPicked((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                >
+                  {f.options.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              </label>
+            ))}
           </div>
-        ))}
+        )}
 
         <div className={s.listWrap}>
           {groups.length === 0 ? (

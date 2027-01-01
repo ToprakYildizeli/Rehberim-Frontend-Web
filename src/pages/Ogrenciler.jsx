@@ -11,19 +11,19 @@ import { listAppointments } from '../api/appointments';
 import { useAuth } from '../context/AuthContext';
 import s from './Ogrenciler.module.css';
 
-/** Sol sütundaki kategori süzgeçleri. İlk seçenek her zaman "Tümü"dür ve
- *  süzgeci kapatır (`test` yok). Alan yalnız 11 ve üzerinde dolu; 9/10'da
- *  boş olduğu için "Alan" süzgeci onları eler. */
+/** Sol sütundaki kategori süzgeçleri (açılır liste). İlk seçenek her zaman
+ *  "Tümü"dür ve süzgeci kapatır (`test` yok). Alan yalnız 11 ve üzerinde dolu;
+ *  9/10'da boş olduğu için "Alan" süzgeci onları eler. */
 const FILTRELER = [
   {
     key: 'sinif',
     label: 'Sınıf',
     options: [
       { value: 'all', label: 'Tümü' },
-      { value: '9', label: '9', test: (st) => st.gradeCode === '9' },
-      { value: '10', label: '10', test: (st) => st.gradeCode === '10' },
-      { value: '11', label: '11', test: (st) => st.gradeCode === '11' },
-      { value: '12', label: '12', test: (st) => st.gradeCode === '12' },
+      { value: '9', label: '9. sınıf', test: (st) => st.gradeCode === '9' },
+      { value: '10', label: '10. sınıf', test: (st) => st.gradeCode === '10' },
+      { value: '11', label: '11. sınıf', test: (st) => st.gradeCode === '11' },
+      { value: '12', label: '12. sınıf', test: (st) => st.gradeCode === '12' },
       { value: 'mezun', label: 'Mezun', test: (st) => st.gradeCode === 'mezun' },
     ],
   },
@@ -35,15 +35,6 @@ const FILTRELER = [
       { value: 'say', label: 'Sayısal', test: (st) => st.study_field === 'say' },
       { value: 'ea', label: 'Eşit Ağırlık', test: (st) => st.study_field === 'ea' },
       { value: 'soz', label: 'Sözel', test: (st) => st.study_field === 'soz' },
-    ],
-  },
-  {
-    key: 'toplanti',
-    label: 'Toplantı',
-    options: [
-      { value: 'all', label: 'Tümü' },
-      { value: 'var', label: 'Planlı', test: (st) => !!st.nextMeeting },
-      { value: 'yok', label: 'Planı yok', test: (st) => !st.nextMeeting },
     ],
   },
 ];

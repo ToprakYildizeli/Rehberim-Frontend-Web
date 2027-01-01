@@ -355,11 +355,6 @@ select.control:focus { background-color: var(--bg-input); }
   max-width: 100%;
 }
 
-.pillGroupWrap {
-  display: flex;
-  flex-wrap: wrap;
-}
-
 .pill {
   border: none;
   background: transparent;

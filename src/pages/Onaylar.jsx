@@ -42,7 +42,7 @@ export default function Onaylar() {
 
 /* ---------------- 1) Öğrenci rehberi ---------------- */
 
-/** Sol sütundaki kategori süzgeçleri; ilk seçenek süzgeci kapatır. */
+/** Sol sütundaki kategori süzgeçleri (açılır liste); ilk seçenek süzgeci kapatır. */
 const FILTRELER = [
   {
     key: 'onay',
@@ -58,10 +58,10 @@ const FILTRELER = [
     label: 'Sınıf',
     options: [
       { value: 'all', label: 'Tümü' },
-      { value: '9', label: '9', test: (st) => st.gradeCode === '9' },
-      { value: '10', label: '10', test: (st) => st.gradeCode === '10' },
-      { value: '11', label: '11', test: (st) => st.gradeCode === '11' },
-      { value: '12', label: '12', test: (st) => st.gradeCode === '12' },
+      { value: '9', label: '9. sınıf', test: (st) => st.gradeCode === '9' },
+      { value: '10', label: '10. sınıf', test: (st) => st.gradeCode === '10' },
+      { value: '11', label: '11. sınıf', test: (st) => st.gradeCode === '11' },
+      { value: '12', label: '12. sınıf', test: (st) => st.gradeCode === '12' },
       { value: 'mezun', label: 'Mezun', test: (st) => st.gradeCode === 'mezun' },
     ],
   },
