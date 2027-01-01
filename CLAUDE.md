@@ -52,6 +52,13 @@ kurallarım için `~/.claude/CLAUDE.md` geçerlidir; burada bu repo'ya özgü ol
   Tanıtım ayrı bir tutorial'a bırakıldı. Ekranlarda yalnız işlevsel metin kalır:
   hata mesajları, geri alınamaz işlem uyarıları, dosya biçimi/boyutu gibi girdi
   kısıtları ve boş durum satırları (kuyruğa açıklama ekleme).
+- **O tutorial artık var: `src/components/tour/`** (1 Ocak 2027). Adım adım
+  gezinti — örtü + ışık halkası + balon, sayfadan sayfaya; hazır kütüphane yok,
+  kendi bileşeni. Bütün anlatım `turAdimlari.js` içinde toplanıyor; sayfalarda
+  yalnız turun tutunduğu `data-tour` nitelikleri var, **görünür tek kelime yok**.
+  Yeni bir ekran ya da işlem eklerken anlatımı oraya yaz, ekrana değil. Tur ilk
+  girişte kendiliğinden açılıyor (`CounselorPreferences.tour_completed`),
+  sonrasında profil menüsünden ve Ayarlar → Tercihler'den elle başlatılıyor.
 - Metinler Türkçe. Türkçe harf tuzağına dikkat: JS'te `/iptal/i` `'İptal'`i
   bulmaz — tam metinle eşleştir.
 
