@@ -52,6 +52,7 @@ export function turAdimlari(ogrenciId) {
         'Sağ üstteki avatar açık/koyu tema geçişini, tanıtım turunu ve Çıkış Yap’ı taşıyor.',
         'Turu sonradan tekrar izlemek istersen yeri burası.',
       ],
+      yol: '/panel',
       hedef: '[data-tour="profil"]',
     },
 
@@ -73,6 +74,7 @@ export function turAdimlari(ogrenciId) {
         'Takvime girdiğin etkinliklerden bugüne düşenler burada listelenir; başlığın yanındaki sayı kaç tane olduğunu gösterir.',
         'Bir satıra tıklamak o öğrencinin detay sayfasını açar. Etkinlik kişiselse (öğrenci bağlı değilse) seni Takvim’e götürür.',
       ],
+      yol: '/panel',
       hedef: '[data-tour="panel-gorusmeler"]',
     },
     {
@@ -83,6 +85,7 @@ export function turAdimlari(ogrenciId) {
         'Yatay eksen tarihtir, deneme sırası değil: iki deneme arasında bir ay varsa grafikte de bir aylık boşluk görürsün. Bir noktanın üstünde beklediğinde denemenin adı, tarihi ve neti çıkar.',
         'Grafiğin sağındaki tablo aynı öğrencinin o aşamadaki ders kırılımıdır: Son sütunu son denemesini, Ort. sütunu bütün denemelerinin ortalamasını verir.',
       ],
+      yol: '/panel',
       hedef: '[data-tour="panel-net"]',
     },
     {
@@ -92,6 +95,7 @@ export function turAdimlari(ogrenciId) {
         'İki açılır kutudan birer öğrenci seç; dört ölçüt alt alta çıkar: 1. aşama neti, 2. aşama neti, program uyumu ve haftalık çalışma saati.',
         'Net çubuklarında iki katman var — açık olan ortalama, onun içindeki koyu olan son deneme. Program uyumu çubuğu %80’in üstünde yeşil, %60’ın üstünde sarı, altında kırmızıdır.',
       ],
+      yol: '/panel',
       hedef: '[data-tour="panel-karsilastir"]',
     },
 
@@ -113,6 +117,7 @@ export function turAdimlari(ogrenciId) {
         'Arama kutusu ada, sınıfa ve alana bakar. Altındaki Sınıf ve Alan süzgeçleri listeyi daraltır; her süzgecin ilk seçeneği olan “Tümü” süzgeci kapatır.',
         'Aşağısı soyada göre alfabetik, harf başlıklarıyla gruplu bir addefteri. Bir ada tıklamak o öğrencinin detay sayfasını açar.',
       ],
+      yol: '/ogrenciler',
       hedef: '[data-tour="rehber-yan"]',
     },
     {
@@ -122,6 +127,7 @@ export function turAdimlari(ogrenciId) {
         'Sağdaki kutular süzgeçten geçen öğrencilerdir ve sıraları soldaki listeyle aynıdır. Kartın tamamı tıklanabilir, detay sayfasına gider.',
         'Avatarın rengi öğrencinin alanını söyler: mavi sayısal, sarı eşit ağırlık, turuncu sözel, gri ise henüz alan seçmemiş (9 ve 10. sınıf).',
       ],
+      yol: '/ogrenciler',
       hedef: '[data-tour="rehber-kartlar"]',
     },
 
@@ -221,6 +227,7 @@ export function turAdimlari(ogrenciId) {
         'Sağ üstte iki onay düğmesi var: “Bu haftayı onayla” yalnız açık haftanın bekleyenlerini, “Bekleyen hepsini onayla” ise öğrencinin bütün bekleyen görevlerini onaylar — ikincisi önce bir uyarı penceresi açar.',
         'Haftanın altında hafta hafta çalışma süresi ve uyum yüzdesi tablosu durur; bir satıra tıklamak görünümü o haftaya taşır.',
       ],
+      yol: '/onaylar',
       hedef: null,
     },
 
@@ -244,6 +251,7 @@ export function turAdimlari(ogrenciId) {
         'Aynı paneldeki kitap listesinden bir kitabı da doğrudan tahtaya sürükleyebilirsin; blok kitabın dersi ve formatıyla dolu gelir.',
         'Ders, konu, çalışma türü ve yayınevi listeleri serbest metin değil, senin kataloğundan gelir — kataloğu Ayarlar → Tercihler’den düzenlersin.',
       ],
+      yol: '/ders-programi',
       hedef: '[data-tour="plan-kutuphane"]',
     },
     {
@@ -254,6 +262,7 @@ export function turAdimlari(ogrenciId) {
         'İki görünüm var: Gün sütunlu düzende her günün görevleri alt alta yığılır, Ders satırlı düzende her ders kendi satırını alır. Bloklar sürüklenerek taşınır, tıklanarak düzenlenir.',
         'Ders satırlı görünümde “Satırları düzenle” ile satır ekleyip çıkarabilirsin; blok taşıyan bir satır gizlenemez.',
       ],
+      yol: '/ders-programi',
       hedef: '[data-tour="plan-tahta"]',
     },
     {
@@ -264,6 +273,7 @@ export function turAdimlari(ogrenciId) {
         'Geçen Hafta öğrencinin önceki haftasını yükler, Yazdır / PDF tarayıcının baskı penceresini açar (orada “PDF olarak kaydet” seçilebilir), Temizle tahtayı boşaltır.',
         'Ata düğmesi işin sonudur: taslak ancak burada gerçek bir programa dönüşür ve öğrenciye gider. Açılan pencerede öğrenci, başlangıç günü ve gün sayısı sorulur.',
       ],
+      yol: '/ders-programi',
       hedef: '[data-tour="plan-eylemler"]',
     },
 
@@ -287,6 +297,7 @@ export function turAdimlari(ogrenciId) {
         'Altındaki form yeni etkinlik ekler: saat, kategori (Toplantı, Görüşme, Deneme, Diğer), öğrenci — ya da “Kişisel (öğrencisiz)” — ve isteğe bağlı bir not. Kaydet ile eklenir.',
         'Birden çok gün seçiliyken düğme “n güne ekle” olur ve aynı etkinlik hepsine birden yazılır. Buraya girdiğin bugüne ait görüşmeler Panel’deki listede de görünür.',
       ],
+      yol: '/takvim',
       hedef: '[data-tour="takvim-form"]',
     },
 
@@ -295,7 +306,7 @@ export function turAdimlari(ogrenciId) {
       ekran: 'Ayarlar',
       baslik: 'Beş bölüm',
       satirlar: [
-        'Ayarlar beş bölüme ayrılmış: Profil (ad, soyad, kurum, şifre, davet kodu), Rehberlik (öğrencilerin ve veli davetleri), Tercihler (çalışma düzenin), Görünüm (tema ve renk paleti) ve Hesap (KVKK metinleri, veri indirme, hesap silme).',
+        'Ayarlar beş bölüme ayrılmış: Profil (ad, soyad, kurum, şifre, davet kodu), Rehberlik (öğrencilerin ve veli davetleri), Tercihler (çalışma düzenin), Görünüm (tema ve renk paleti) ve Hesap (oturum, takvim verisini içe/dışa aktarma, KVKK metinleri, veri indirme, hesap silme).',
         'Sağ üstteki Bildir düğmesi her bölümde durur; takıldığın yerden doğrudan geri bildirim yazabilirsin.',
       ],
       yol: '/ayarlar',
@@ -309,6 +320,7 @@ export function turAdimlari(ogrenciId) {
         'Panel bölümleri anahtarları Panel’in dört bloğunu tek tek gizler. Altında başarım eşiklerin ve çalışma türü, yayınevi, deneme türü katalogların var.',
         'Kaydet düğmesi yok: dokunduğun ayar anında yazılır, sunucu reddederse eski hâline döner ve hata yazar.',
       ],
+      yol: '/ayarlar',
       tikla: '[data-tour="ayarlar-sekme-tercihler"]',
       hedef: '[data-tour="ayarlar-icerik"]',
     },
