@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Copy, Check } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import {
-  Card, Avatar, Badge, EmptyState, Spinner, Button, LoadError,
+  Card, Avatar, EmptyState, Spinner, Button, LoadError,
 } from '../components/ui';
 import Directory from '../components/directory/Directory';
-import { trendMeta } from '../components/dashboard/trend';
 import { listStudents } from '../api/students';
-import { listAppointments } from '../api/appointments';
 import { useAuth } from '../context/AuthContext';
 import s from './Ogrenciler.module.css';
 
@@ -41,11 +39,6 @@ const FILTRELER = [
 
 const FIELD_LABEL = { say: 'Sayısal', ea: 'Eşit Ağırlık', soz: 'Sözel' };
 
-const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const pad2 = (n) => String(n).padStart(2, '0');
-const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-const fmtMeeting = (a) => { const [y, m, d] = a.date.split('-').map(Number); return `${d} ${MONTHS_SHORT[m - 1]} ${y}, ${a.time}`; };
-
 export default function Ogrenciler() {
   const navigate = useNavigate();
   const [students, setStudents] = useState(null);
@@ -55,28 +48,9 @@ export default function Ogrenciler() {
   useEffect(() => {
     let alive = true;
     setFailed(false);
-    // Öğrencileri çek + takvimden her öğrencinin son/sonraki toplantısını türet.
-    Promise.all([listStudents(), listAppointments()]).then(([sts, appts]) => {
-      if (!alive) return;
-      const today = todayIso();
-      const byStudent = {};
-      appts.forEach((a) => {
-        if (!a.studentId) return;
-        (byStudent[a.studentId] ||= []).push(a);
-      });
-      const enriched = sts.map((st) => {
-        const evs = (byStudent[st.id] || []).slice()
-          .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
-        const future = evs.filter((e) => e.date >= today);
-        const past = evs.filter((e) => e.date < today);
-        return {
-          ...st,
-          nextMeeting: future[0] ? fmtMeeting(future[0]) : null,
-          lastMeeting: past.length ? fmtMeeting(past[past.length - 1]) : null,
-        };
-      });
-      setStudents(enriched);
-    }).catch(() => { if (alive) setFailed(true); });
+    listStudents()
+      .then((sts) => { if (alive) setStudents(sts); })
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [reloadKey]);
 
@@ -157,10 +131,17 @@ function InviteCodeCard() {
   );
 }
 
-/** Öğrenci kartı: ızgarada kare. Kartın tamamı tıklanabilir, detay sayfasına gider. */
+/** Öğrenci kartı: ızgarada kare. Kartın tamamı tıklanabilir, detay sayfasına gider.
+ *
+ *  Kartta yalnız **kimlik** var (kullanıcı isteği, 1 Ocak 2027): fotoğraf, ad,
+ *  sınıf, alan. Net/trend/toplantı satırları kalktı — çoğu öğrencide "Deneme
+ *  yok · Planlı toplantı yok" yazıyordu, yani kalabalık bilgi taşımıyordu.
+ *  Avatarın rengi alanı söylüyor (mavi sayısal · sarı eşit ağırlık · turuncu
+ *  sözel · gri alan yok).
+ */
 function StudentCard({ student }) {
   const navigate = useNavigate();
-  const t = trendMeta(student.trend);
+  const alan = FIELD_LABEL[student.study_field];
 
   return (
     <Card pad={false} className={s.card}>
@@ -170,21 +151,10 @@ function StudentCard({ student }) {
         onClick={() => navigate(`/ogrenciler/${student.id}`)}
         aria-label={`${student.name} — öğrenci detayı`}
       >
-        <Avatar name={student.name} color={student.color} size="md" />
-        <span className={s.name}>{student.name}</span>
+        <Avatar name={student.name} color={student.color} size="lg" />
+        <span className={s.name} title={student.name}>{student.name}</span>
         <span className={s.grade}>{student.grade}</span>
-
-        <span className={s.stats}>
-          <span className={s.netPill}>
-            {student.lastNet != null ? `${student.lastNet} net` : 'Deneme yok'}
-          </span>
-          <Badge tone={t.tone}><t.Icon size={12} /></Badge>
-        </span>
-
-        <span className={s.meeting}>
-          <CalendarDays size={13} />
-          {student.nextMeeting ?? 'Planlı toplantı yok'}
-        </span>
+        {alan && <span className={s.field}>{alan}</span>}
       </button>
     </Card>
   );

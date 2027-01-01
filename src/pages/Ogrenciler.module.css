@@ -37,8 +37,8 @@
 /* ---------- Öğrenci kartı ----------
    Izgaranın kendisi `components/directory` bileşeninde (satıra sığdığı kadar
    kart, en az 150px). Kart kare: `aspect-ratio` genişliğe göre yüksekliği
-   veriyor. Kart dar olabildiği için kart içi sıkı: orta boy avatar, küçük
-   dolgu, ad tek satır. İçerik kareye sığmazsa `aspect-ratio` onu kesmiyor —
+   veriyor. Kartta yalnız kimlik var (fotoğraf, ad, sınıf, alan), bu yüzden
+   yazılar büyük ve koyu. İçerik kareye sığmazsa `aspect-ratio` onu kesmiyor —
    kart hafifçe uzuyor ve satır hizası korunuyor. */
 
 .card {
@@ -67,9 +67,10 @@
 }
 
 .name {
-  margin-top: var(--space-1);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  margin-top: var(--space-2);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--text);
   max-width: 100%;
   white-space: nowrap;
@@ -77,34 +78,23 @@
   text-overflow: ellipsis;
 }
 
-.grade { font-size: var(--fs-2xs); color: var(--text-muted); }
-
-.stats {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
+.grade {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
-.netPill {
+/* Alan: avatarın rengi zaten söylüyor, yazı onu okunur kılıyor. */
+.field {
+  margin-top: 2px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-alt);
   font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--text-secondary);
-  background: var(--bg-alt);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.meeting {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-3xs);
-  color: var(--text-muted);
-  white-space: nowrap;
   max-width: 100%;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
