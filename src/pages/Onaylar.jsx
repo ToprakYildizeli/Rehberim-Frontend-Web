@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight,
-  Circle, CircleDashed, ShieldCheck,
+  AlertTriangle, ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight,
+  Circle, CircleDashed, ListChecks, ShieldCheck,
 } from 'lucide-react';
 import {
-  Card, Avatar, Button, Spinner, EmptyState, LoadError, ProgressBar,
+  Card, Avatar, Button, Spinner, EmptyState, LoadError, ProgressBar, Modal,
 } from '../components/ui';
 import Directory from '../components/directory/Directory';
 import { listStudents } from '../api/students';
@@ -28,6 +28,9 @@ import s from './Onaylar.module.css';
  * yana açılıyor — planlayıcıdaki gün sütunlu tahtayla aynı mantık. Hafta
  * Pazartesi-Pazar: uyumun ölçüldüğü birim bu (kontrat v5.0), onay da aynı
  * çerçevede verilsin.
+ *
+ * Haftanın üstünde iki onay düğmesi var: bu haftanınkiler ve öğrencinin
+ * **bütün** bekleyenleri (ikincisi uyarı penceresiyle soruluyor).
  *
  * **3. Haftalık istatistik.** Haftanın altında öğrencinin hafta hafta çalışma
  * süresi ve uyum yüzdesi (1 Ocak 2027). Tek istek (`GET /api/programs/compliance/`),
@@ -205,6 +208,7 @@ function HaftaGorunumu({ student, onBack }) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [topluAcik, setTopluAcik] = useState(false);
 
   const load = useCallback(() => {
     setFailed(false);
@@ -312,6 +316,9 @@ function HaftaGorunumu({ student, onBack }) {
 
           <div className={s.weekActions}>
             {error && <span className={s.error}>{error}</span>}
+            <Button variant="soft" disabled={busy} onClick={() => setTopluAcik(true)}>
+              <ListChecks size={15} /> Bekleyen hepsini onayla
+            </Button>
             <Button disabled={busy || !onaylanabilir} onClick={approveWeek}>
               <CheckCheck size={15} /> Bu haftayı onayla
               {onaylanabilir ? ` (${onaylanabilir})` : ''}
@@ -345,7 +352,109 @@ function HaftaGorunumu({ student, onBack }) {
       )}
 
       <HaftaIstatistikleri studentId={student.id} week={week} onPick={setWeek} />
+
+      {topluAcik && (
+        <TopluOnay
+          student={student}
+          onClose={() => setTopluAcik(false)}
+          onDone={() => { setTopluAcik(false); load(); }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Öğrencinin **bütün** bekleyen görevlerini tek seferde onaylar
+ *  (`POST /api/tasks/approve/` → `{student}`; `until` verilmediği için sunucu
+ *  bugünü alır, ileri tarihli görev onaylanmaz).
+ *
+ *  Onayın üç sonucu var ve ikisi geri alınması zahmetli olduğu için işlem
+ *  uyarıyla soruluyor: onaylı göreve öğrenci artık yazamaz, veli onaylı
+ *  görevleri görür ve uzun vadeli uyum ortalaması yalnız onaylı haftalardan
+ *  kurulur — bakılmadan onaylanan hafta istatistiği bozar. */
+function TopluOnay({ student, onClose, onDone }) {
+  const [ozet, setOzet] = useState(null);      // null = yükleniyor
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    listPendingApproval(student.id)
+      .then((gruplar) => {
+        if (!alive) return;
+        const gunler = gruplar.map((g) => g.date).sort();
+        setOzet({
+          gorev: gruplar.reduce((n, g) => n + g.tasks.length, 0),
+          gun: gunler.length,
+          enEski: gunler[0] ?? null,
+        });
+      })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [student.id]);
+
+  async function onayla() {
+    setBusy(true);
+    setError('');
+    try {
+      await approveTasks({ student: student.id });
+      onDone();
+    } catch {
+      setError('Onaylanamadı. Tekrar deneyin.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={() => !busy && onClose()} width={480} labelledBy="toplu-onay-baslik">
+      <h2 id="toplu-onay-baslik" className={s.modalTitle}>Bekleyen hepsini onayla</h2>
+
+      {failed && <p className={s.modalWarn}>Bekleyen görevler okunamadı. Tekrar deneyin.</p>}
+
+      {!failed && ozet === null && <div className={s.center}><Spinner /></div>}
+
+      {!failed && ozet !== null && (
+        <div className={s.modalBody}>
+          {ozet.gorev === 0 ? (
+            <p>
+              <strong>{student.name}</strong> için onay bekleyen görev yok.
+            </p>
+          ) : (
+            <>
+              <p>
+                <strong>{student.name}</strong> için bugüne kadarki{' '}
+                <strong>{ozet.gorev} görev</strong> onaylanacak — {ozet.gun} güne yayılmış,
+                en eskisi {gunEtiketi(ozet.enEski)}. Bu haftanın dışındaki görevler de
+                onaylanır; ileri tarihliler onaylanmaz.
+              </p>
+              <p className={s.modalWarn}>
+                <AlertTriangle size={15} /> Onaylanan görevi öğrenci artık değiştiremez,
+                veli onaylı görevleri görür ve uyum ortalaması yalnız onaylı haftalardan
+                kurulur. Bakılmadan onaylanan haftalar istatistiği bozar.
+              </p>
+              <p className={s.modalNote}>
+                Tek tek geri almak için görev kutusuna tıklayın.
+              </p>
+            </>
+          )}
+
+          {error && <p className={s.error}>{error}</p>}
+
+          <div className={s.modalActions}>
+            <Button variant="ghost" onClick={onClose} disabled={busy}>
+              {ozet.gorev === 0 ? 'Kapat' : 'Vazgeç'}
+            </Button>
+            {ozet.gorev > 0 && (
+              <Button onClick={onayla} disabled={busy}>
+                <CheckCheck size={15} />
+                {busy ? 'Onaylanıyor…' : `Evet, ${ozet.gorev} görevi onayla`}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }
 

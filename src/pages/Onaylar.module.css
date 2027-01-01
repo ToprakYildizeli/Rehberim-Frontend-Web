@@ -432,3 +432,47 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Toplu onay penceresi ---------- */
+
+.modalTitle {
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.modalBody p { margin: 0; }
+.modalBody strong { color: var(--text); }
+
+/* İşlemin sonuçları: uyarı rengi, geri alması zahmetli olduğu için. */
+.modalWarn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: var(--fs-xs);
+}
+
+.modalWarn svg { flex: none; margin-top: 1px; }
+
+.modalNote { font-size: var(--fs-xs); color: var(--text-muted); }
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
