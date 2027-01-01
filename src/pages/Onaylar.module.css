@@ -155,7 +155,26 @@
 
 /* ---------- Haftalık görünüm ---------- */
 
+/* Üst şerit iki satır: geri dönüş düğmesi, altında kim + hangi hafta. */
 .weekBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Geri dönüş vurgulu: ekranın tek çıkış yolu, sönük bir hayalet düğme olarak
+   gözden kaçıyordu (kullanıcı, 1 Ocak 2027). */
+.weekBar .backBtn {
+  align-self: flex-start;
+  background: var(--accent-subtle);
+  border-color: var(--accent-badge);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.weekBar .backBtn:hover { background: var(--accent-badge); }
+
+.weekHead {
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -165,12 +184,20 @@
 .weekWho {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.weekWhoText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .weekName {
-  font-size: var(--fs-md);
-  font-weight: 600;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1.15;
   color: var(--text-primary);
 }
 
@@ -181,10 +208,12 @@
 }
 
 .weekRange {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
+  font-weight: 600;
   color: var(--text-secondary);
-  min-width: 128px;
+  min-width: 190px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .weekActions {
@@ -205,8 +234,8 @@
   padding-bottom: var(--space-2);
 }
 
-@media (max-width: 1100px) {
-  .week { grid-template-columns: repeat(7, minmax(180px, 1fr)); }
+@media (max-width: 1250px) {
+  .week { grid-template-columns: repeat(7, minmax(190px, 1fr)); }
 }
 
 .day {
@@ -230,12 +259,12 @@
   gap: 1px;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
-.dayDate { font-size: var(--fs-3xs); font-weight: 500; color: var(--text-muted); }
+.dayDate { font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted); }
 
 .dayEmpty {
   padding-top: var(--space-3);
@@ -246,11 +275,17 @@
 
 /* ---------- Görev kutusu ---------- */
 
+/* Kutu boyu SABİT (kullanıcı isteği, 1 Ocak 2027): yazı uzunluğuna göre
+   büyüyüp küçülünce günler arasında hiza kayıyordu. Sığmayan metin tek
+   satırda kırpılıyor, tamamı `title` ile baloncukta duruyor. */
 .task {
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   gap: 3px;
   width: 100%;
+  height: 92px;
+  overflow: hidden;
   padding: 7px 8px;
   text-align: left;
   font-family: inherit;
@@ -290,34 +325,110 @@
   white-space: nowrap;
 }
 
-.taskTopic {
-  font-size: var(--fs-3xs);
-  color: var(--text-secondary);
-}
-
-.taskMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  font-size: var(--fs-3xs);
-  color: var(--text-muted);
-}
-
+/* Üç alt satırın üçü de tek satır + "…": kutu sabit boyda kalsın. */
+.taskTopic,
+.taskMeta,
 .taskNote {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--fs-3xs);
-  color: var(--text-secondary);
-  font-style: italic;
 }
+
+.taskTopic { color: var(--text-secondary); }
+.taskMeta { color: var(--text-muted); }
+.taskNote { color: var(--text-secondary); font-style: italic; }
 
 /* Öğrencinin beyanı — onay kararının asıl girdisi, bu yüzden renkli. */
 .state {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  margin-right: var(--space-2);
+  vertical-align: -2px;
   font-weight: 600;
 }
 
 .done { color: var(--success); }
 .half { color: var(--warning-text); }
 .none { color: var(--text-muted); }
+
+/* ---------- Haftalık istatistik ---------- */
+
+.statsTitle {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.statsWrap { overflow-x: auto; }
+
+.stats {
+  width: 100%;
+  min-width: 340px;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+}
+
+.stats th,
+.stats td {
+  padding: 6px 8px;
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stats thead th {
+  font-size: var(--fs-3xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.stats tbody tr + tr td,
+.stats tbody tr + tr th { border-top: 1px solid var(--border); }
+
+/* Yukarıdaki tahtada açık olan hafta. */
+.statsRowActive td,
+.statsRowActive th { background: var(--accent-subtle); }
+
+.statsBarCol { width: 42%; }
+
+.statsWeek { font-weight: 600; }
+
+/* Satırdaki hafta adı bir bağlantı: tıklayınca tahta o haftaya gider. */
+.statsLink {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--accent-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.statsLink:hover { text-decoration: underline; }
+
+.statsHours { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.statsNote {
+  margin-left: 6px;
+  font-size: var(--fs-3xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.statsBar { display: flex; align-items: center; gap: var(--space-2); }
+.statsBar > :first-child { flex: 1; }
+
+.statsPercent {
+  min-width: 40px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}

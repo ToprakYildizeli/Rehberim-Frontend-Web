@@ -4,13 +4,13 @@ import {
   Circle, CircleDashed, ShieldCheck,
 } from 'lucide-react';
 import {
-  Card, Avatar, Button, Spinner, EmptyState, LoadError,
+  Card, Avatar, Button, Spinner, EmptyState, LoadError, ProgressBar,
 } from '../components/ui';
 import Directory from '../components/directory/Directory';
 import { listStudents } from '../api/students';
 import {
   listPendingApproval, listTasksInRange, approveTasks, unapproveTasks,
-  addDays, today,
+  getComplianceHistory, fmtHours, addDays, today,
 } from '../api/programs';
 import { blockLabel, blockColor } from '../api/catalog';
 import s from './Onaylar.module.css';
@@ -28,6 +28,10 @@ import s from './Onaylar.module.css';
  * yana açılıyor — planlayıcıdaki gün sütunlu tahtayla aynı mantık. Hafta
  * Pazartesi-Pazar: uyumun ölçüldüğü birim bu (kontrat v5.0), onay da aynı
  * çerçevede verilsin.
+ *
+ * **3. Haftalık istatistik.** Haftanın altında öğrencinin hafta hafta çalışma
+ * süresi ve uyum yüzdesi (1 Ocak 2027). Tek istek (`GET /api/programs/compliance/`),
+ * satıra tıklayınca tahta o haftaya gidiyor.
  *
  * Görevler tarihe göre çekiliyor (`GET /api/tasks/`), programa göre değil:
  * pencereler üst üste binebildiği için bir günün görevleri birden çok
@@ -160,9 +164,11 @@ function OgrenciKarti({ student, onPick }) {
 
 /* ---------------- 2) Haftalık görünüm ---------------- */
 
-const GUN_KISA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
-  'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+/* Gün ve ay adları açık yazılıyor (kullanıcı isteği, 1 Ocak 2027): yedi sütuna
+   yer var, "Pzt 7 Eyl" gibi kısaltmalara gerek yok. */
+const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 /** Verilen ISO günün içinde bulunduğu haftanın Pazartesi'si. */
 function haftaBasi(iso) {
@@ -175,6 +181,23 @@ const gunEtiketi = (iso) => {
   const [, m, d] = iso.split('-').map(Number);
   return `${d} ${AYLAR[m - 1]}`;
 };
+
+/** "7 – 13 Eylül 2026" · ay ya da yıl değişiyorsa iki yanı da yazar. */
+function haftaAraligi(basIso, sonIso) {
+  const [by, bm, bd] = basIso.split('-').map(Number);
+  const [sy, sm, sd] = sonIso.split('-').map(Number);
+  if (by !== sy) return `${bd} ${AYLAR[bm - 1]} ${by} – ${sd} ${AYLAR[sm - 1]} ${sy}`;
+  if (bm !== sm) return `${bd} ${AYLAR[bm - 1]} – ${sd} ${AYLAR[sm - 1]} ${sy}`;
+  return `${bd} – ${sd} ${AYLAR[sm - 1]} ${sy}`;
+}
+
+/** İstatistik satırı için kısa aralık: "7 – 13 Eyl". */
+function kisaAralik(basIso, sonIso) {
+  const [, bm, bd] = basIso.split('-').map(Number);
+  const [, sm, sd] = sonIso.split('-').map(Number);
+  const kisa = (i) => AYLAR[i - 1].slice(0, 3);
+  return bm === sm ? `${bd} – ${sd} ${kisa(sm)}` : `${bd} ${kisa(bm)} – ${sd} ${kisa(sm)}`;
+}
 
 function HaftaGorunumu({ student, onBack }) {
   const [week, setWeek] = useState(() => haftaBasi(today()));
@@ -201,7 +224,7 @@ function HaftaGorunumu({ student, onBack }) {
     });
     return Array.from({ length: 7 }, (_, i) => {
       const iso = addDays(week, i);
-      return { iso, short: GUN_KISA[i], label: gunEtiketi(iso), tasks: byDate.get(iso) ?? [] };
+      return { iso, short: GUNLER[i], label: gunEtiketi(iso), tasks: byDate.get(iso) ?? [] };
     });
   }, [data, week]);
 
@@ -227,8 +250,11 @@ function HaftaGorunumu({ student, onBack }) {
     }
   }
 
-  /** Haftanın **bugüne kadarki** bekleyenlerini onaylar.
-   *  İleri tarihli görev onaylanmaz: onay yapılmış işin teyididir. */
+  /** Haftanın bekleyenlerini onaylar. Düğme "Bu haftayı onayla" der ama
+   *  **ileri tarihli görev onaylanmaz**: onay yapılmış işin teyididir
+   *  (kontrat v5.1). Geçmiş haftalarda ikisi zaten aynı şey; içinde
+   *  bulunulan haftada yalnız bugüne kadarki görevler onaylanır ve düğmedeki
+   *  sayı kaçının onaylanacağını söyler. */
   async function approveWeek() {
     const hedef = bekleyen.filter((t) => t.date <= bugun).map((t) => t.id);
     if (!hedef.length) return;
@@ -247,31 +273,50 @@ function HaftaGorunumu({ student, onBack }) {
 
   return (
     <div className={s.page}>
+      {/* Üst şerit iki satır (kullanıcı isteği, 1 Ocak 2027): önce geri dönüş,
+          altında kimin hangi haftasına bakıldığı. Ad ve tarih büyütüldü —
+          ekranın "neredeyim" bilgisi bu iki satırda. */}
       <div className={s.weekBar}>
-        <Button variant="ghost" size="sm" onClick={onBack}>
+        <Button variant="soft" size="sm" className={s.backBtn} onClick={onBack}>
           <ArrowLeft size={15} /> Öğrenciler
         </Button>
-        <div className={s.weekWho}>
-          <Avatar name={student.name} color={student.color} size="sm" />
-          <span className={s.weekName}>{student.name}</span>
-        </div>
-        <div className={s.weekNav}>
-          <Button variant="soft" size="sm" onClick={() => setWeek(addDays(week, -7))}>
-            <ChevronLeft size={15} />
-          </Button>
-          <span className={s.weekRange}>
-            {gunEtiketi(week)} – {gunEtiketi(addDays(week, 6))}
-          </span>
-          <Button variant="soft" size="sm" onClick={() => setWeek(addDays(week, 7))}>
-            <ChevronRight size={15} />
-          </Button>
-        </div>
-        <div className={s.weekActions}>
-          {error && <span className={s.error}>{error}</span>}
-          <Button disabled={busy || !onaylanabilir} onClick={approveWeek}>
-            <CheckCheck size={15} /> Bugüne kadarkini onayla
-            {onaylanabilir ? ` (${onaylanabilir})` : ''}
-          </Button>
+
+        <div className={s.weekHead}>
+          <div className={s.weekWho}>
+            <Avatar name={student.name} color={student.color} size="md" />
+            <div className={s.weekWhoText}>
+              <span className={s.weekName}>{student.name}</span>
+              <div className={s.weekNav}>
+                <Button
+                  variant="soft"
+                  size="sm"
+                  iconOnly
+                  aria-label="Önceki hafta"
+                  onClick={() => setWeek(addDays(week, -7))}
+                >
+                  <ChevronLeft size={16} />
+                </Button>
+                <span className={s.weekRange}>{haftaAraligi(week, addDays(week, 6))}</span>
+                <Button
+                  variant="soft"
+                  size="sm"
+                  iconOnly
+                  aria-label="Sonraki hafta"
+                  onClick={() => setWeek(addDays(week, 7))}
+                >
+                  <ChevronRight size={16} />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className={s.weekActions}>
+            {error && <span className={s.error}>{error}</span>}
+            <Button disabled={busy || !onaylanabilir} onClick={approveWeek}>
+              <CheckCheck size={15} /> Bu haftayı onayla
+              {onaylanabilir ? ` (${onaylanabilir})` : ''}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -298,9 +343,96 @@ function HaftaGorunumu({ student, onBack }) {
           ))}
         </div>
       )}
+
+      <HaftaIstatistikleri studentId={student.id} week={week} onPick={setWeek} />
     </div>
   );
 }
+
+/* ---------------- 3) Haftalık istatistik ---------------- */
+
+/** Öğrencinin hafta hafta çalışma süresi ve uyum yüzdesi.
+ *
+ *  Veri `GET /api/programs/compliance/` uçundan tek istekle geliyor — hafta
+ *  başına ayrı sorgu yok, bu yüzden ekrana yük bindirmiyor. İstek öğrenci
+ *  değişince yenileniyor; onay vermek bu sayıları değiştirmiyor (uyum
+ *  tamamlamadan çıkar, onaydan değil), o yüzden her onayda tekrar çekilmiyor.
+ *
+ *  Satıra tıklamak o haftayı yukarıdaki tahtada açar.
+ */
+const GOSTERILEN_HAFTA = 12;
+
+function HaftaIstatistikleri({ studentId, week, onPick }) {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    setFailed(false);
+    getComplianceHistory(studentId)
+      .then((d) => { if (alive) setData(d); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [studentId]);
+
+  // İstatistik ikincil: yüklenemezse onay ekranını bloke etmesin.
+  if (failed) return null;
+  if (data === null) return <Card><div className={s.center}><Spinner /></div></Card>;
+
+  const haftalar = data.weeks.filter((w) => w.totalMinutes > 0).slice(-GOSTERILEN_HAFTA).reverse();
+  if (!haftalar.length) return null;
+
+  return (
+    <Card>
+      <h3 className={s.statsTitle}>Haftalık çalışma ve uyum</h3>
+      <div className={s.statsWrap}>
+        <table className={s.stats}>
+          <thead>
+            <tr>
+              <th scope="col">Hafta</th>
+              <th scope="col">Çalışma</th>
+              <th scope="col" className={s.statsBarCol}>Uyum</th>
+            </tr>
+          </thead>
+          <tbody>
+            {haftalar.map((w) => (
+              <tr
+                key={w.weekStart}
+                className={w.weekStart === week ? s.statsRowActive : undefined}
+              >
+                <th scope="row" className={s.statsWeek}>
+                  <button type="button" className={s.statsLink} onClick={() => onPick(w.weekStart)}>
+                    {kisaAralik(w.weekStart, w.weekEnd)}
+                  </button>
+                  {w.isCurrent && <span className={s.statsNote}>bu hafta</span>}
+                </th>
+                <td className={s.statsHours}>
+                  {saatSayisi(w.completedMinutes)}
+                  <span className={s.statsNote}>/ {fmtHours(w.totalMinutes)}</span>
+                </td>
+                <td>
+                  <div className={s.statsBar}>
+                    <ProgressBar value={w.percent ?? 0} color={uyumRengi(w.percent)} />
+                    <span className={s.statsPercent}>
+                      {w.percent != null ? `%${w.percent}` : '—'}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+/** "4,25 saat" → "4,25": aynı hücrede birim bir kez yazılsın. */
+const saatSayisi = (min) => fmtHours(min).replace(' saat', '');
+
+const uyumRengi = (p) => (p == null ? 'var(--text-muted)'
+  : p >= 80 ? 'var(--success)' : p >= 60 ? 'var(--warning)' : 'var(--danger)');
 
 const DURUM = {
   done: { Icon: Check, label: 'Yaptım', cls: 'done' },
@@ -311,6 +443,15 @@ const DURUM = {
 function GorevKutusu({ task, busy, onToggle }) {
   const d = DURUM[task.completion] ?? DURUM.none;
   const label = blockLabel(task);
+  /* Kutu sabit boyda ve metin kırpılıyor; tamamı baloncukta dursun. */
+  const balon = [
+    label,
+    task.title,
+    [d.label, task.typeName, task.durationMin ? `${task.durationMin} dk` : null]
+      .filter(Boolean).join(' · '),
+    task.note,
+    task.isApproved ? 'Onaylı — tıkla, onayı geri al' : 'Tıkla, onayla',
+  ].filter(Boolean).join('\n');
   return (
     <button
       type="button"
@@ -318,7 +459,7 @@ function GorevKutusu({ task, busy, onToggle }) {
       style={{ borderLeftColor: blockColor(task) }}
       disabled={busy}
       onClick={() => onToggle(task)}
-      title={task.isApproved ? 'Onaylı — tıkla, onayı geri al' : 'Tıkla, onayla'}
+      title={balon}
     >
       <span className={s.taskHead}>
         <span className={s.taskLabel}>{label}</span>
