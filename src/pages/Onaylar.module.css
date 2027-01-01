@@ -279,6 +279,7 @@
    büyüyüp küçülünce günler arasında hiza kayıyordu. Sığmayan metin tek
    satırda kırpılıyor, tamamı `title` ile baloncukta duruyor. */
 .task {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -301,14 +302,36 @@
 .task:hover:not(:disabled) { border-color: var(--accent); }
 .task:disabled { cursor: progress; opacity: 0.7; }
 
-/* Onaylı görev: mühür. Soluklaştırılmıyor — rehber neyi onayladığını da
-   görebilmeli, yalnız bekleyenden ayrılmalı. */
-.taskApproved {
-  background: var(--success-bg);
-  border-color: var(--success);
+/* Zemin = öğrencinin beyanı. Soluk tonlar: sol kenardaki ders rengi ve
+   içerideki yazı okunur kalsın. */
+.taskDone { background: var(--success-bg); border-color: var(--success); }
+.taskHalf { background: var(--warning-bg); border-color: var(--warning); }
+.taskNone { background: var(--danger-bg); border-color: var(--danger); }
+
+/* Onaylı görev: kâğıt damgası gibi çapraz mühür. Kutu soluklaştırılmıyor —
+   rehber neyi onayladığını da görebilmeli. */
+.stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-13deg);
+  padding: 2px 10px;
+  border: 2px solid var(--success);
+  border-radius: var(--radius-sm);
+  color: var(--success);
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.55;
+  pointer-events: none;
 }
 
-.taskSeal { color: var(--success); flex: none; }
+/* Damganın altındaki yazı biraz geri çekiliyor ki mühür okunsun. */
+.taskApproved .taskTopic,
+.taskApproved .taskMeta,
+.taskApproved .taskNote { opacity: 0.75; }
 
 .taskHead {
   display: flex;
@@ -350,9 +373,10 @@
   font-weight: 600;
 }
 
-.done { color: var(--success); }
+/* Beyan metni kendi zemini üstünde okunsun diye koyu tonlar. */
+.done { color: var(--success-text); }
 .half { color: var(--warning-text); }
-.none { color: var(--text-muted); }
+.none { color: var(--danger-text); }
 
 /* ---------- Haftalık istatistik ---------- */
 

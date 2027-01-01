@@ -543,10 +543,14 @@ const saatSayisi = (min) => fmtHours(min).replace(' saat', '');
 const uyumRengi = (p) => (p == null ? 'var(--text-muted)'
   : p >= 80 ? 'var(--success)' : p >= 60 ? 'var(--warning)' : 'var(--danger)');
 
+/* Kutu zemini öğrencinin beyanını taşıyor (kullanıcı isteği, 1 Ocak 2027):
+   yaptım yeşil, yarım sarı, yapılmadı kırmızı — hepsi soluk tonda, çünkü
+   kutunun içindeki yazı okunur kalmalı ve sol kenardaki ders rengi
+   boğulmamalı. */
 const DURUM = {
-  done: { Icon: Check, label: 'Yaptım', cls: 'done' },
-  half: { Icon: CircleDashed, label: 'Yarım', cls: 'half' },
-  none: { Icon: Circle, label: 'Yapılmadı', cls: 'none' },
+  done: { Icon: Check, label: 'Yaptım', cls: 'done', box: 'taskDone' },
+  half: { Icon: CircleDashed, label: 'Yarım', cls: 'half', box: 'taskHalf' },
+  none: { Icon: Circle, label: 'Yapılmadı', cls: 'none', box: 'taskNone' },
 };
 
 function GorevKutusu({ task, busy, onToggle }) {
@@ -564,15 +568,18 @@ function GorevKutusu({ task, busy, onToggle }) {
   return (
     <button
       type="button"
-      className={`${s.task} ${task.isApproved ? s.taskApproved : ''}`}
+      className={`${s.task} ${s[d.box]} ${task.isApproved ? s.taskApproved : ''}`}
       style={{ borderLeftColor: blockColor(task) }}
       disabled={busy}
       onClick={() => onToggle(task)}
       title={balon}
     >
+      {/* Onay damgası: kâğıt damgası gibi çapraz, içeriğin üstünde.
+          Metin `title`da tam hâliyle durduğu için damga okumayı kesmiyor. */}
+      {task.isApproved && <span className={s.stamp} aria-hidden="true">Onaylandı</span>}
+
       <span className={s.taskHead}>
         <span className={s.taskLabel}>{label}</span>
-        {task.isApproved && <ShieldCheck size={13} className={s.taskSeal} />}
       </span>
       {task.title && <span className={s.taskTopic}>{task.title}</span>}
       <span className={s.taskMeta}>
