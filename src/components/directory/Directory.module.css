@@ -1,0 +1,132 @@
+/* Telefon rehberi düzeni: solda sabit genişlikte ad sütunu, sağda kutular.
+   Sol sütun sayfayla birlikte kaymasın diye yapışkan; kendi içinde kayar —
+   altmış öğrencide liste ekrandan taşıyor, sağdaki ızgara ise uzun. */
+.shell {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.side {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  max-height: calc(100vh - 2 * var(--space-4));
+  min-height: 0;
+}
+
+.search { width: 100%; }
+
+/* ---------- Kategori süzgeçleri ---------- */
+.filter { display: flex; flex-direction: column; gap: 4px; }
+
+.filterLabel {
+  font-size: var(--fs-3xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.filterPills { width: 100%; }
+
+/* ---------- Alfabetik ad listesi ---------- */
+.listWrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.listEmpty {
+  margin: var(--space-3) 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.group + .group { margin-top: 2px; }
+
+/* Harf başlığı listeyle birlikte kaymasın: hangi harfte olduğun hep görünsün. */
+.letter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 8px;
+  background: var(--bg-card);
+  font-size: var(--fs-3xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.rows { list-style: none; margin: 0; padding: 0; }
+
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 8px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.row:hover { background: var(--bg-alt); }
+
+.rowActive {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.rowText { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+
+.rowName {
+  font-size: var(--fs-xs);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowName strong { font-weight: 600; }
+
+.rowMeta {
+  font-size: var(--fs-3xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Sağ sütun: süzgeçten geçen kutular ---------- */
+.main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+/* Dar ekranda tek sütun: ad listesi üstte, kısa bir pencerede kayar. */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; max-height: none; }
+  .listWrap { max-height: 260px; }
+}

@@ -429,9 +429,11 @@ export function Spinner({ size = 18 }) {
 }
 
 /* ---------- PillGroup (filter tabs) ---------- */
-export function PillGroup({ options, value, onChange, className }) {
+/** `wrap`: dar bir sütunda (ör. rehber görünümünün sol sütunu) seçenekler tek
+ *  satıra sığmadığında alt satıra geçsin. Varsayılan tek satır kalır. */
+export function PillGroup({ options, value, onChange, className, wrap = false }) {
   return (
-    <div className={cx(s.pillGroup, className)} role="tablist">
+    <div className={cx(s.pillGroup, wrap && s.pillGroupWrap, className)} role="tablist">
       {options.map((opt) => {
         const val = opt.value ?? opt;
         const lbl = opt.label ?? opt;
