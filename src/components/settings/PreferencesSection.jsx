@@ -26,25 +26,22 @@ import s from './settings.module.css';
  * yazıldığında bu seçenek geri gelmeli. */
 
 /** Panel'deki **her** bölüm. Sıra, Panel'deki yerleşim sırasıdır — listede
- *  yukarıdan aşağı okumak ekranı yukarıdan aşağı okumakla aynı olsun diye. */
+ *  yukarıdan aşağı okumak ekranı yukarıdan aşağı okumakla aynı olsun diye.
+ *
+ *  1 Ocak 2027'de panel dörde indi; "Program Gerekenler", "Net Değişimi",
+ *  "Program Uyumu" ve "Konu Takibi" bölümleri kalktığı için anahtarları da
+ *  buradan kalktı — kapatacak bir şey kalmamışken anahtar göstermek, kapalıyken
+ *  hiçbir şeyin değişmemesi demekti. "Yalnız net düşüşleri" süzgeci de Net
+ *  Değişimi kartıyla birlikte gitti. Backend alanları (`show_missing_program`,
+ *  `show_net_change`, `show_compliance`, `show_topic_tracking`,
+ *  `net_change_drops_only`) yerinde duruyor; bölüm geri gelirse anahtarı da
+ *  geri gelir. */
 const PANEL_SECTIONS = [
   { key: 'show_kpis', label: 'Özet kutuları' },
+  { key: 'show_upcoming', label: 'Bugünkü Görüşmeler' },
   { key: 'show_net_chart', label: 'Öğrenci Net Grafiği' },
-  { key: 'show_upcoming', label: 'Yaklaşan Görüşmeler' },
-  { key: 'show_missing_program', label: 'Program Gerekenler' },
-  { key: 'show_net_change', label: 'Net Değişimi' },
-  { key: 'show_compliance', label: 'Program Uyumu' },
-  { key: 'show_topic_tracking', label: 'Konu Takibi' },
-  { key: 'show_comparison', label: 'Öğrenci Kıyaslama' },
+  { key: 'show_comparison', label: 'Karşılaştır' },
 ];
-
-/** Bölüm değil **süzgeç**: Net Değişimi kartının içeriğini daraltır, kartı
- *  gizlemez. Ekranda diğerleriyle aynı ızgarada duruyor. */
-
-const DROPS_ONLY = {
-  key: 'net_change_drops_only',
-  label: 'Yalnız net düşüşleri',
-};
 
 export default function PreferencesSection() {
   const [prefs, setPrefs] = useState(null);        // null = yükleniyor
@@ -177,7 +174,7 @@ export default function PreferencesSection() {
             Süzgeç ayrı bir blokta dururken dokuzuncu bir "bölüm" gibi
             okunuyordu; aynı listede eşit ağırlıkta duruyor. */}
         <ul className={s.toggleList}>
-          {[...PANEL_SECTIONS, DROPS_ONLY].map(({ key, label }) => (
+          {PANEL_SECTIONS.map(({ key, label }) => (
             <li key={key}>
               <Toggle
                 checked={prefs[key]}

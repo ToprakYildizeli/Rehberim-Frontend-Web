@@ -1,119 +1,14 @@
+/* Rehber panosu.
+ *
+ * 1 Ocak 2027'de panel dört bölüme indi (özet kutuları · bugünkü görüşmeler ·
+ * tek öğrencinin net grafiği · karşılaştırma). Bu dosya da onunla birlikte
+ * temizlendi: kalkan bölümlerin (net değişimi, program gerekenler, uyum
+ * sıralaması, konu takibi, eski kıyaslama tablosu) ve daha eski mock düzenin
+ * (benchmark çubukları, donut, akış listesi, yapay zekâ kartları) stilleri
+ * silindi — ~600 satırdan buraya. */
+
 .page { display: flex; flex-direction: column; gap: var(--space-5); }
-
-/* ---------- Net comparison chart ---------- */
-.chartHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-6);
-}
-
-.chartControls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.benchmarkKey {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.benchmarkDash {
-  width: 22px;
-  border-top: 1.5px dashed var(--accent);
-}
-
-.chart {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: var(--space-3);
-  height: 240px;
-  padding-top: 26px;
-  /* Room at the right for the benchmark label so it can't sit on the last bar. */
-  padding-right: 68px;
-}
-
-.benchmarkLine {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1.5px dashed var(--accent);
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.benchmarkLabel {
-  position: absolute;
-  right: 0;
-  top: -8px;
-  font-size: var(--fs-2xs);
-  font-weight: 500;
-  color: var(--accent);
-  background: var(--bg-card);
-  padding: 0 4px;
-}
-
-.bar {
-  flex: 1;
-  max-width: 64px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.barCol {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1;
-  gap: 6px;
-}
-
-.barValue {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.barFill {
-  width: 100%;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  transition: height 0.45s ease, filter 0.15s;
-  min-height: 4px;
-}
-
-.bar:hover .barFill { filter: brightness(1.08); }
-
-/* ---------- Widget row ---------- */
-/* minmax(0, 1fr) rather than 1fr: grid items default to min-width:auto, which
-   would let the student table force the whole page to scroll horizontally. */
-.widgetRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: start;
-}
+.center { display: grid; place-items: center; padding: 60px; }
 
 .countBadge {
   min-width: 20px;
@@ -129,261 +24,12 @@
   justify-content: center;
 }
 
-.countDanger { background: var(--danger-bg); color: var(--danger-text); }
-
-.liveBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  color: var(--success-text);
-  background: var(--success-bg);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-}
-
-.liveDot {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--success);
-}
-
-/* Aksiyon Bekleyenler */
-.actionList { display: flex; flex-direction: column; gap: var(--space-2); }
-
-.actionItem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.actionItem:last-child { border-bottom: none; }
-
-.actionIcon {
-  width: 30px; height: 30px;
-  border-radius: var(--radius-md);
-  background: var(--accent-subtle);
-  color: var(--accent);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-
-.actionText {
-  flex: 1;
-  font-size: var(--fs-sm);
-  line-height: 1.45;
-  color: var(--text-secondary);
-  min-width: 0;
-}
-
-/* Kırmızı Alarm */
-.alertList { display: flex; flex-direction: column; gap: var(--space-3); }
-
-.alertRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-  transition: filter 0.15s;
-}
-
-.alertRow:hover { filter: brightness(0.97); }
-.alertDanger { background: var(--danger-bg); }
-.alertWarning { background: var(--warning-bg); }
-
-.alertBody { flex: 1; min-width: 0; }
-
-.alertName {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text);
-  margin: 0;
-}
-
-.alertReason {
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-  margin: 2px 0 0;
-}
-
-.alertChevron { color: var(--text-muted); flex-shrink: 0; display: flex; }
-
-/* Hızlı Akış */
-.feedList { display: flex; flex-direction: column; gap: var(--space-4); }
-
-.feedItem { display: flex; gap: var(--space-3); }
-
-.feedDot {
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  margin-top: 6px;
-  flex-shrink: 0;
-}
-
-.feedName { font-size: var(--fs-sm); font-weight: 600; color: var(--text); margin: 0; }
-.feedText { font-size: var(--fs-xs); color: var(--text-secondary); margin: 2px 0 0; line-height: 1.4; }
-.feedTime { font-size: var(--fs-2xs); color: var(--text-muted); margin: 3px 0 0; }
-
-/* ---------- Bottom split ---------- */
-.bottomRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.table { width: 100%; border-collapse: collapse; }
-
-.table th {
-  text-align: left;
-  font-size: var(--fs-3xs);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  padding: 0 var(--space-3) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.table td {
-  padding: var(--space-3);
-  border-bottom: 1px solid var(--border);
-  font-size: var(--fs-sm);
-  color: var(--text);
-  vertical-align: middle;
-}
-
-.table tbody tr { cursor: pointer; transition: background 0.15s; }
-.table tbody tr:hover { background: var(--bg-alt); }
-.table tbody tr:last-child td { border-bottom: none; }
-
-.cellStudent { display: flex; align-items: center; gap: var(--space-3); }
-.cellName { font-weight: 600; white-space: nowrap; }
-
-.cellCompliance { display: flex; align-items: center; gap: var(--space-3); min-width: 120px; }
-.compliancePct { font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
-
-.tableScroll { overflow-x: auto; }
-
-.eyeBtn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  border-radius: var(--radius-sm);
-}
-
-.eyeBtn:hover { color: var(--accent); background: var(--accent-subtle); }
-
-/* AI rail */
-.aiHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.aiMark {
-  width: 30px; height: 30px;
-  border-radius: var(--radius-md);
-  background: var(--violet-bg);
-  color: var(--violet);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-
-.aiTitle { font-size: var(--fs-lg); font-weight: 600; color: var(--text); margin: 0; }
-.aiSub { font-size: var(--fs-xs); color: var(--text-muted); margin: 2px 0 0; }
-
-.aiList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-height: 520px;
-  overflow-y: auto;
-}
-
-.aiCard {
-  width: 100%;
-  text-align: left;
-  font-family: inherit;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.aiCard:hover { background: var(--bg-alt); }
-.aiCardDanger { border-left-color: var(--danger); }
-.aiCardSuccess { border-left-color: var(--success); }
-.aiCardAccent { border-left-color: var(--accent); }
-
-.aiCardHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.aiCardName { flex: 1; font-size: var(--fs-sm); font-weight: 600; color: var(--text); min-width: 0; }
-.aiCardGrade { font-size: var(--fs-2xs); color: var(--text-muted); }
-.aiCardBody { font-size: var(--fs-xs); line-height: 1.55; color: var(--text-secondary); margin: 0 0 var(--space-3); }
-
-.aiCardCta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--accent);
-}
-
-/* ---------- Responsive ---------- */
-@media (max-width: 1280px) {
-  .bottomRow { grid-template-columns: minmax(0, 1fr); }
-  .aiList { max-height: none; }
-}
-
-@media (max-width: 1024px) {
-  .widgetRow { grid-template-columns: minmax(0, 1fr); }
-  .chart { height: 200px; }
-}
-
-@media (max-width: 640px) {
-  .chart { height: 170px; gap: 4px; padding-right: 0; }
-  .barValue { font-size: var(--fs-3xs); }
-  /* The pill group is the widest thing on the page at this size — let it scroll
-     on its own rather than widening the document. */
-  .chartControls { width: 100%; overflow-x: auto; }
-  .benchmarkLabel { display: none; }
-}
-
-/* ============ Panel (gerçek veri) — yeni düzen ============ */
-.center { display: grid; place-items: center; padding: 60px; }
-
-/* KPI şeridi */
+/* ============ Özet kutuları ============ */
 .kpiRow {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
 }
-/* Yatay: ikon solda, sayı+etiket sağında. Dikey yığınken kutu 130px oluyor ve
-   ikonun sağındaki alan tamamen boş kalıyordu. `pad={false}` ile Card'ın geniş
-   dolgusu kapatılıp buradaki dar dolgu kullanılıyor. */
 .kpiCard {
   display: flex;
   flex-direction: row;
@@ -391,13 +37,11 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
 }
-
 .kpiIcon {
   display: grid; place-items: center;
   width: 38px; height: 38px; border-radius: var(--radius-md);
   flex-shrink: 0;
 }
-
 .kpiText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 .kpi_accent { background: var(--accent-subtle); color: var(--accent); }
@@ -415,8 +59,6 @@
   /* Rakamlar eşit genişlikte — 7 ile 66.9 yan yanayken hizalar kaymasın. */
   font-variant-numeric: tabular-nums;
 }
-
-/* Etiket tek satır; "Bu hafta programsız" dar sütunda sarıp kutuyu büyütmesin. */
 .kpiLabel {
   font-size: var(--fs-xs);
   color: var(--text-muted);
@@ -424,18 +66,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Ortalamanın kaç denemeden geldiği — sayının tek başına anlamı eksik. */
+.kpiHint { font-size: var(--fs-2xs); color: var(--text-muted); opacity: 0.8; }
 
-/* İkili satır */
-.pairRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.countWarning { background: var(--warning-bg, #fef3c7); color: var(--warning-text, #b45309); }
-
-/* Ortak liste satırları */
+/* ============ Bugünkü görüşmeler ============ */
 .list { display: flex; flex-direction: column; gap: 2px; }
 .row {
   display: flex;
@@ -451,186 +85,114 @@
   border-radius: var(--radius-md);
   transition: background 0.12s;
 }
-button.row:hover { background: var(--bg-alt); }
+.row:hover { background: var(--bg-alt); }
+.timeChip {
+  min-width: 56px; flex-shrink: 0; text-align: center;
+  background: var(--bg-alt); border-radius: var(--radius-md); padding: 6px 8px;
+  font-size: var(--fs-sm); font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
 .rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.rowName { font-size: var(--fs-md); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowName {
+  font-size: var(--fs-md); font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .rowSub { font-size: var(--fs-xs); color: var(--text-muted); }
 .rowChevron { color: var(--text-muted); flex-shrink: 0; }
-.rowStat { font-size: var(--fs-md); font-weight: 600; color: var(--text); flex-shrink: 0; }
 
-.dateChip {
-  display: flex; flex-direction: column; align-items: center;
-  min-width: 52px; flex-shrink: 0;
-  background: var(--bg-alt); border-radius: var(--radius-md); padding: 5px 6px;
-}
-.dateChipDay { font-size: var(--fs-xs); font-weight: 600; color: var(--text); }
-.dateChipTime { font-size: var(--fs-2xs); color: var(--text-muted); }
-
-/* Kıyaslama */
+/* ============ Kart başlığı + denetimler ============ */
 .cmpHead {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4);
 }
-/* Başlık daralsın, denetimler bütün olarak kalsın: ikisi eşit esnerse
-   dropdown'lar önce kırpılıyordu. */
-.cmpHead > div:first-child { flex: 0 1 auto; min-width: 0; }
-.cmpHead > .cmpControls { flex: 1 1 auto; justify-content: flex-end; }
-.cmpTitle { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xl); font-weight: 600; margin: 0; color: var(--text); }
-.rankList { display: flex; flex-direction: column; gap: 4px; }
-.rankRow {
-  display: flex; align-items: center; gap: var(--space-3);
-  width: 100%; background: transparent; border: none; font: inherit; cursor: pointer;
-  padding: 6px; border-radius: var(--radius-md); transition: background 0.12s;
+.cmpTitle {
+  display: flex; align-items: center; gap: 6px;
+  font-size: var(--fs-xl); font-weight: 600; margin: 0; color: var(--text);
 }
-.rankRow:hover { background: var(--bg-alt); }
-.rankName { width: 120px; flex-shrink: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rankTrack { flex: 1; height: 12px; background: var(--bg-alt); border-radius: var(--radius-pill); overflow: hidden; min-width: 0; }
-.rankFill { display: block; height: 100%; min-width: 2px; border-radius: var(--radius-pill); transition: width 0.4s ease; }
-.rankValue { width: 108px; text-align: right; flex-shrink: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-
-@media (max-width: 1000px) {
-  .kpiRow { grid-template-columns: repeat(2, 1fr); }
-  .widgetRow { grid-template-columns: 1fr; }
-  .pairRow { grid-template-columns: 1fr; }
-}
-
-/* ============ Boyut düzeltmesi + grafikler ============ */
-/* Satırdaki kartlar eşit yükseklik; listeler kart içinde kaydırılır */
-.widgetRow { align-items: stretch; }
-.pairRow { align-items: stretch; }
-.wCard { display: flex; flex-direction: column; }
-.wCard .list { flex: 1; max-height: 300px; overflow-y: auto; }
-
-/* Grafik satırı: net trend (geniş) + uyum donutu */
-.chartRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: stretch;
-}
-.chartCard { display: flex; flex-direction: column; }
-
-/* Net trend çizgisi (SVG) */
-.trendSvg { width: 100%; height: auto; max-height: 300px; display: block; margin-top: var(--space-2); }
-.grid { stroke: var(--border); stroke-width: 1; }
-.axisTxt { fill: var(--text-muted); font-size: var(--fs-sm); font-weight: 500; }
-.trendArea { fill: var(--accent); opacity: 0.1; }
-.trendLine { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.trendDot { fill: var(--bg-card); stroke: var(--accent); stroke-width: 2; cursor: pointer; }
-
-/* Uyum donutu */
-.donutWrap { display: flex; align-items: center; gap: var(--space-5); margin-top: var(--space-3); flex-wrap: wrap; }
-.donut {
-  width: 120px; height: 120px; border-radius: 50%; flex-shrink: 0; position: relative;
-}
-.donutHole {
-  position: absolute; inset: 26%; background: var(--bg-card); border-radius: 50%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
-.donutNum { font-size: var(--fs-3xl); font-weight: 700; color: var(--text); line-height: 1; }
-.donutCap { font-size: var(--fs-3xs); color: var(--text-muted); }
-.donutLegend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: var(--space-2); }
-.donutItem { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
-.legDot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-.donutLabel { flex: 1; min-width: 0; }
-.donutVal { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-
-@media (max-width: 1000px) {
-  .chartRow { grid-template-columns: 1fr; }
-}
-
-/* Net grafiği öğrenci seçim chip'leri */
-.netChips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-3) 0 var(--space-2); }
-.chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  font: inherit; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary);
-  background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius-pill);
-  padding: 4px 10px; cursor: pointer; transition: opacity 0.15s, border-color 0.15s;
-}
-.chip:hover { border-color: var(--accent); }
-.chipOff { opacity: 0.4; }
-.chipDot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-
-/* Kıyaslama kontrolleri (metrik + net boyutu) */
-/* Kıyaslama denetimleri: kapsam + metrik + TYT/AYT + alan + ders grubu +
-   deneme kaynağı. Altı denetim tek satıra sığmıyordu; alt satıra sarmak
-   yerine **küçülüyorlar** (kullanıcı isteği, 13 Eyl 2026) — sarınca kart
-   başlığı iki kat yükseliyor ve grafik aşağı kayıyordu. Gerçekten yer
-   kalmadığında (dar ekran) yine sarıyor, kırpmaktansa sarmak iyi. */
 .cmpControls {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   /* Tek satır: sarınca kart başlığı iki katına çıkıp grafiği aşağı itiyordu.
-     Sığmadığında sarmak yerine denetimler küçülüyor; gerçekten yer kalmazsa
-     satır kendi içinde yatay kayıyor (kartı taşırmıyor). */
+     Gerçekten yer kalmazsa satır kendi içinde yatay kayıyor. */
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: thin;
   min-width: 0;
   padding-bottom: 2px;
 }
-/* Dropdown'lar içeriğe göre daralabilir: sabit genişlik altı denetimde
-   satırı taşırıyordu. 96px "TYT Fen" gibi en uzun etiketin okunur kaldığı
-   alt sınır. */
 .dimSelect {
-  max-width: 150px;
-  min-width: 96px;
+  max-width: 190px;
+  min-width: 110px;
   flex: 0 1 auto;
   font-size: var(--fs-xs);
   padding-inline: var(--space-2);
 }
-
-/* TYT/AYT toggle + ders grubu dropdown'ı her zaman yan yana */
-.netDimCtl {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: nowrap;
-  min-width: 0;
-}
-
-/* Kıyaslama başlığındaki haplar daraltıldı: altı denetim yan yana dururken
-   14px yatay dolgu satırı taşırıyordu. Yükseklik dropdown'larla aynı kalsın
-   diye dikey dolguya dokunulmadı. */
 .cmpControls button { white-space: nowrap; padding-inline: 9px; font-size: var(--fs-xs); }
 
-/* Grafik öğrenci seçicisi.
-   Altmış öğrencili bir rehberde eski hâli (hepsi chip, hepsi çizgili)
-   kullanılamıyordu: chip'ler satırlara yayılıp kartı kaplıyor, grafik de
-   altmış çizgiyle okunmaz hâle geliyordu. */
-.netPicker { margin: var(--space-3) 0 var(--space-2); }
+/* ============ Karşılaştırma ============ */
+.cmpBody { display: flex; flex-direction: column; gap: var(--space-5); }
 
-.netPickerHead {
-  display: flex; align-items: center; gap: var(--space-2);
-  flex-wrap: wrap; margin-bottom: 8px;
+.olcut { display: flex; flex-direction: column; gap: var(--space-2); }
+.olcutTitle {
+  font-size: var(--fs-sm); font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.04em; margin: 0;
+}
+.olcutBos { font-size: var(--fs-xs); color: var(--text-muted); margin: 0; }
+.olcutRows { display: flex; flex-direction: column; gap: var(--space-2); }
+.olcutRow {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 124px;
+  align-items: center;
+  gap: var(--space-3);
+}
+.olcutWho { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.olcutName {
+  font-size: var(--fs-sm); font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-.netSearch {
-  font: inherit; font-size: var(--fs-xs);
-  padding: 5px 10px; min-width: 180px; flex: 0 1 240px;
-  color: var(--text); background: var(--bg-input);
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
+/* Çubuk yuvası. Ortalama ile son deneme **iç içe** duruyor: açık olan
+   ortalama, onun içindeki koyu ve ince olan son deneme. İki ayrı satır
+   yerine tek satır, çünkü kıyaslanan şey aynı ölçek. */
+.track {
+  position: relative;
+  display: block;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-alt);
+  overflow: hidden;
 }
-/* `outline: none` kaldırıldı — bkz. index.css'teki odak katmanı. */
-.netSearch:focus { border-color: var(--accent); }
-
-.netCount { font-size: var(--fs-xs); color: var(--text-muted); }
-
-.netClear {
-  font: inherit; font-size: var(--fs-xs); font-weight: 600;
-  color: var(--text-secondary); background: none; border: none;
-  cursor: pointer; padding: 0; text-decoration: underline;
+.barAvg {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: var(--radius-pill);
+  opacity: 0.32;
+  transition: width 0.2s;
 }
-.netClear:hover { color: var(--accent); }
+.barLast {
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  height: 10px;
+  border-radius: var(--radius-pill);
+  transition: width 0.2s;
+}
+.olcutVal {
+  display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.valStrong { font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.valSoft { font-size: var(--fs-2xs); color: var(--text-muted); }
 
-.netHint { font-size: var(--fs-xs); color: var(--text-muted); }
+/* ============ Net grafiği ============ */
+.trendSvg { width: 100%; height: auto; max-height: 300px; display: block; margin-top: var(--space-2); }
+.grid { stroke: var(--border); stroke-width: 1; }
+.axisTxt { fill: var(--text-muted); font-size: var(--fs-sm); font-weight: 500; }
 
-.chipX { font-size: var(--fs-md); line-height: 1; color: var(--text-muted); }
-
-/* Eklenebilecek öğrenciler: uzun listede kart büyümesin, kendi içinde kaysın. */
-.netAddList {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  max-height: 92px; overflow-y: auto;
-  padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius-sm);
+@media (max-width: 1000px) {
+  .kpiRow { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .kpiRow { grid-template-columns: 1fr; }
+  /* Dar ekranda ad üstte, çubuk ve değer altta tek satırda. */
+  .olcutRow { grid-template-columns: minmax(0, 1fr) 104px; }
+  .olcutWho { grid-column: 1 / -1; }
 }
