@@ -1,17 +1,54 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Copy, Check } from 'lucide-react';
 import {
-  Card, Avatar, Badge, SearchInput, EmptyState, Spinner, Button, LoadError, Pagination,
+  Card, Avatar, Badge, EmptyState, Spinner, Button, LoadError,
 } from '../components/ui';
+import Directory from '../components/directory/Directory';
 import { trendMeta } from '../components/dashboard/trend';
 import { listStudents } from '../api/students';
 import { listAppointments } from '../api/appointments';
 import { useAuth } from '../context/AuthContext';
 import s from './Ogrenciler.module.css';
 
-/** Bir sayfada kaç öğrenci: ızgara 6 sütun × 3 satır. */
-const PAGE_SIZE = 18;
+/** Sol sütundaki kategori süzgeçleri. İlk seçenek her zaman "Tümü"dür ve
+ *  süzgeci kapatır (`test` yok). Alan yalnız 11 ve üzerinde dolu; 9/10'da
+ *  boş olduğu için "Alan" süzgeci onları eler. */
+const FILTRELER = [
+  {
+    key: 'sinif',
+    label: 'Sınıf',
+    options: [
+      { value: 'all', label: 'Tümü' },
+      { value: '9', label: '9', test: (st) => st.gradeCode === '9' },
+      { value: '10', label: '10', test: (st) => st.gradeCode === '10' },
+      { value: '11', label: '11', test: (st) => st.gradeCode === '11' },
+      { value: '12', label: '12', test: (st) => st.gradeCode === '12' },
+      { value: 'mezun', label: 'Mezun', test: (st) => st.gradeCode === 'mezun' },
+    ],
+  },
+  {
+    key: 'alan',
+    label: 'Alan',
+    options: [
+      { value: 'all', label: 'Tümü' },
+      { value: 'say', label: 'Sayısal', test: (st) => st.study_field === 'say' },
+      { value: 'ea', label: 'Eşit Ağırlık', test: (st) => st.study_field === 'ea' },
+      { value: 'soz', label: 'Sözel', test: (st) => st.study_field === 'soz' },
+    ],
+  },
+  {
+    key: 'toplanti',
+    label: 'Toplantı',
+    options: [
+      { value: 'all', label: 'Tümü' },
+      { value: 'var', label: 'Planlı', test: (st) => !!st.nextMeeting },
+      { value: 'yok', label: 'Planı yok', test: (st) => !st.nextMeeting },
+    ],
+  },
+];
+
+const FIELD_LABEL = { say: 'Sayısal', ea: 'Eşit Ağırlık', soz: 'Sözel' };
 
 const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -19,11 +56,10 @@ const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad2
 const fmtMeeting = (a) => { const [y, m, d] = a.date.split('-').map(Number); return `${d} ${MONTHS_SHORT[m - 1]} ${y}, ${a.time}`; };
 
 export default function Ogrenciler() {
+  const navigate = useNavigate();
   const [students, setStudents] = useState(null);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let alive = true;
@@ -53,23 +89,6 @@ export default function Ogrenciler() {
     return () => { alive = false; };
   }, [reloadKey]);
 
-  const filtered = useMemo(() => {
-    if (!students) return [];
-    const q = query.trim().toLocaleLowerCase('tr-TR');
-    if (!q) return students;
-    return students.filter(
-      (st) =>
-        st.name.toLocaleLowerCase('tr-TR').includes(q) ||
-        st.grade.toLocaleLowerCase('tr-TR').includes(q)
-    );
-  }, [students, query]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  // Arama sonucu küçülünce seçili sayfa boşta kalmasın (ör. 3. sayfadayken
-  // tek sonuçlu bir arama yazıldı) — son geçerli sayfaya çek.
-  const current = Math.min(page, pageCount);
-  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-
   // Hata muhafızı spinner'dan ÖNCE: aksi hâlde istek patladığında `students`
   // sonsuza kadar `null` kalıyor ve ekran sonsuz spinner'a dönüyordu.
   if (failed) {
@@ -89,44 +108,25 @@ export default function Ogrenciler() {
     <div className={s.page}>
       <InviteCodeCard />
 
-      <SearchInput
-        className={s.toolbar}
-        placeholder="Öğrenci ara..."
-        aria-label="Öğrenci ara"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setPage(1);            // yeni arama her zaman ilk sayfadan başlar
-        }}
-      />
-
-      {filtered.length === 0 ? (
-        <Card>
-          {/* İki ayrı durum: hiç öğrenci yok / arama eşleşmedi. Eskiden ikisi
-              aynı metni gösteriyordu ve boş listede `"" aramasıyla eşleşen
-              öğrenci yok` yazıyordu. */}
-          {query.trim() ? (
-            <EmptyState
-              title="Öğrenci bulunamadı"
-              text={`"${query.trim()}" aramasıyla eşleşen öğrenci yok.`}
-            />
-          ) : (
+      <Directory
+        items={students}
+        filters={FILTRELER}
+        searchPlaceholder="Öğrenci ara..."
+        searchLabel="Öğrenci ara"
+        searchText={(st) => [st.grade, FIELD_LABEL[st.study_field]]}
+        rowMeta={(st) => [st.grade, FIELD_LABEL[st.study_field]].filter(Boolean).join(' · ')}
+        onPick={(st) => navigate(`/ogrenciler/${st.id}`)}
+        renderCard={(st) => <StudentCard key={st.id} student={st} />}
+        noMatchTitle="Öğrenci bulunamadı"
+        empty={(
+          <Card>
             <EmptyState
               title="Henüz öğrenci yok"
               text="Öğrenciler davet kodunuzla bağlandıkça burada görünür."
             />
-          )}
-        </Card>
-      ) : (
-        <>
-          <div className={s.grid}>
-            {visible.map((st) => (
-              <StudentCard key={st.id} student={st} />
-            ))}
-          </div>
-          <Pagination page={current} total={pageCount} onChange={setPage} />
-        </>
-      )}
+          </Card>
+        )}
+      />
     </div>
   );
 }

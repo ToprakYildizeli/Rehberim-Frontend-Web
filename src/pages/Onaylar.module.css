@@ -1,8 +1,10 @@
-/* Onay ekranı — iki kademe: öğrenci ızgarası ve haftalık görünüm.
+/* Onay ekranı — iki kademe: öğrenci rehberi ve haftalık görünüm.
 
-   Izgara Öğrenciler ekranındaki kare kart düzenini izliyor; iki ekran aynı işi
-   (öğrenci seçmek) yaptığı için aynı görünmeli. Tek fark vurgu: onay bekleyen
-   kartın çevresinde bir halka var, bekleyeni olmayan sönük. */
+   Rehber düzeni ve kutu ızgarası `components/directory` bileşeninden gelir;
+   burada yalnız kartın kendisi ve sol listedeki rozetler var. Öğrenciler
+   ekranıyla aynı görünmeli: iki ekran da aynı işi (öğrenci seçmek) yapıyor.
+   Tek fark vurgu: onay bekleyen kartın çevresinde halka var, bekleyeni
+   olmayan sönük. */
 
 .page {
   display: flex;
@@ -48,25 +50,25 @@
   color: var(--text-secondary);
 }
 
-.sectionTitle {
-  margin: 0 0 var(--space-3);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-secondary);
+/* ---------- Sol listedeki durum rozetleri ---------- */
+
+/* Bekleyen görev sayısı: adın sağında küçük bir sayaç. */
+.rowCount {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: var(--fs-3xs);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.sectionNote {
-  font-weight: 500;
-  color: var(--text-muted);
-}
+.rowClear { flex-shrink: 0; color: var(--success); opacity: 0.6; }
 
-/* ---------- Öğrenci ızgarası ---------- */
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-3);
-}
+/* ---------- Öğrenci kartı ---------- */
 
 .card {
   aspect-ratio: 1 / 1;

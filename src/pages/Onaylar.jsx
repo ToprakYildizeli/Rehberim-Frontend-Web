@@ -4,8 +4,9 @@ import {
   Circle, CircleDashed, ShieldCheck,
 } from 'lucide-react';
 import {
-  Card, Avatar, Button, Spinner, EmptyState, SearchInput, LoadError,
+  Card, Avatar, Button, Spinner, EmptyState, LoadError,
 } from '../components/ui';
+import Directory from '../components/directory/Directory';
 import { listStudents } from '../api/students';
 import {
   listPendingApproval, listTasksInRange, approveTasks, unapproveTasks,
@@ -17,10 +18,11 @@ import s from './Onaylar.module.css';
 /**
  * Onay ekranı — iki kademe (1 Ekim 2026).
  *
- * **1. Öğrenci ızgarası.** Öğrenciler ekranındaki gibi kare kartlar. Onay
- * bekleyenler **üstte** ve çevrelerinde bir vurgu var; bekleyeni olmayanlar
- * altta, sönük. Rehber ekrana baktığında "kime gitmem lazım" sorusunun cevabı
- * ilk bakışta görünsün diye.
+ * **1. Öğrenci rehberi.** Öğrenciler ekranındaki gibi telefon rehberi düzeni
+ * (1 Ocak 2027): solda arama, kategori süzgeçleri ve soyada göre alfabetik ad
+ * listesi; sağda süzgeçten geçen kare kartlar. "Kime gitmem lazım" hem
+ * "Onay durumu" süzgecinden hem kartın/satırın vurgusundan okunuyor: bekleyen
+ * kartın çevresinde halka var, bekleyeni olmayan sönük.
  *
  * **2. Haftalık görünüm.** Bir öğrenciye tıklayınca haftanın yedi günü yan
  * yana açılıyor — planlayıcıdaki gün sütunlu tahtayla aynı mantık. Hafta
@@ -35,22 +37,46 @@ export default function Onaylar() {
   const [selected, setSelected] = useState(null);   // seçili öğrenci ya da null
   return selected
     ? <HaftaGorunumu student={selected} onBack={() => setSelected(null)} />
-    : <OgrenciIzgarasi onPick={setSelected} />;
+    : <OgrenciRehberi onPick={setSelected} />;
 }
 
-/* ---------------- 1) Öğrenci ızgarası ---------------- */
+/* ---------------- 1) Öğrenci rehberi ---------------- */
 
-function OgrenciIzgarasi({ onPick }) {
+/** Sol sütundaki kategori süzgeçleri; ilk seçenek süzgeci kapatır. */
+const FILTRELER = [
+  {
+    key: 'onay',
+    label: 'Onay durumu',
+    options: [
+      { value: 'all', label: 'Tümü' },
+      { value: 'bekleyen', label: 'Bekleyen', test: (st) => st.pending > 0 },
+      { value: 'temiz', label: 'Güncel', test: (st) => st.pending === 0 },
+    ],
+  },
+  {
+    key: 'sinif',
+    label: 'Sınıf',
+    options: [
+      { value: 'all', label: 'Tümü' },
+      { value: '9', label: '9', test: (st) => st.gradeCode === '9' },
+      { value: '10', label: '10', test: (st) => st.gradeCode === '10' },
+      { value: '11', label: '11', test: (st) => st.gradeCode === '11' },
+      { value: '12', label: '12', test: (st) => st.gradeCode === '12' },
+      { value: 'mezun', label: 'Mezun', test: (st) => st.gradeCode === 'mezun' },
+    ],
+  },
+];
+
+function OgrenciRehberi({ onPick }) {
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let alive = true;
     setFailed(false);
     setRows(null);
-    /* Bekleyen listesi yalnız **bekleyeni olan** öğrencileri taşıyor; ızgarada
+    /* Bekleyen listesi yalnız **bekleyeni olan** öğrencileri taşıyor; rehberde
        hepsi görünsün diye öğrenci listesiyle birleştiriliyor. */
     Promise.all([listStudents(), listPendingApproval()])
       .then(([students, pending]) => {
@@ -65,19 +91,10 @@ function OgrenciIzgarasi({ onPick }) {
     return () => { alive = false; };
   }, [reloadKey]);
 
-  const { bekleyen, temiz, toplam } = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr');
-    const list = (rows ?? []).filter(
-      (r) => !q || r.name.toLocaleLowerCase('tr').includes(q)
-    );
-    return {
-      // Çok bekleyen üstte: rehberin önce bakması gereken öğrenci o.
-      bekleyen: list.filter((r) => r.pending > 0).sort((a, b) => b.pending - a.pending),
-      temiz: list.filter((r) => r.pending === 0)
-        .sort((a, b) => a.name.localeCompare(b.name, 'tr')),
-      toplam: (rows ?? []).reduce((n, r) => n + r.pending, 0),
-    };
-  }, [rows, query]);
+  const { bekleyenSayisi, toplam } = useMemo(() => ({
+    bekleyenSayisi: (rows ?? []).filter((r) => r.pending > 0).length,
+    toplam: (rows ?? []).reduce((n, r) => n + r.pending, 0),
+  }), [rows]);
 
   if (failed) return <LoadError onRetry={() => setReloadKey((k) => k + 1)} />;
   if (rows === null) return <Card><div className={s.center}><Spinner /></div></Card>;
@@ -88,50 +105,34 @@ function OgrenciIzgarasi({ onPick }) {
         <div className={s.summary}>
           <span className={s.summaryCount}>{toplam}</span>
           <span className={s.summaryLabel}>
-            görev onay bekliyor · {bekleyen.length} öğrenci
+            görev onay bekliyor · {bekleyenSayisi} öğrenci
           </span>
         </div>
-        <SearchInput
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Öğrenci ara…"
-          aria-label="Öğrenci ara"
-        />
       </div>
 
-      {bekleyen.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={<ShieldCheck size={22} />}
-            title="Onay bekleyen görev yok"
-            text="Bugüne kadarki bütün görevleri onayladınız. İleri tarihli görevler burada görünmez; onay yapılmış işin teyididir."
-          />
-        </Card>
-      )}
-
-      {bekleyen.length > 0 && (
-        <section>
-          <h3 className={s.sectionTitle}>Onay bekleyenler</h3>
-          <div className={s.grid}>
-            {bekleyen.map((st) => (
-              <OgrenciKarti key={st.id} student={st} onPick={onPick} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {temiz.length > 0 && (
-        <section>
-          <h3 className={s.sectionTitle}>
-            Bekleyeni olmayanlar <span className={s.sectionNote}>({temiz.length})</span>
-          </h3>
-          <div className={s.grid}>
-            {temiz.map((st) => (
-              <OgrenciKarti key={st.id} student={st} onPick={onPick} />
-            ))}
-          </div>
-        </section>
-      )}
+      <Directory
+        items={rows}
+        filters={FILTRELER}
+        searchPlaceholder="Öğrenci ara…"
+        searchLabel="Öğrenci ara"
+        searchText={(st) => st.grade}
+        rowMeta={(st) => st.grade}
+        rowBadge={(st) => (st.pending > 0
+          ? <span className={s.rowCount}>{st.pending}</span>
+          : <Check size={13} className={s.rowClear} />)}
+        onPick={onPick}
+        renderCard={(st) => <OgrenciKarti key={st.id} student={st} onPick={onPick} />}
+        noMatchTitle="Öğrenci bulunamadı"
+        empty={(
+          <Card>
+            <EmptyState
+              icon={<ShieldCheck size={22} />}
+              title="Henüz öğrenci yok"
+              text="Öğrenciler davet kodunuzla bağlandıkça burada görünür."
+            />
+          </Card>
+        )}
+      />
     </div>
   );
 }

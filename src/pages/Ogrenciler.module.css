@@ -1,7 +1,5 @@
 .page { display: flex; flex-direction: column; gap: var(--space-4); }
 
-.toolbar { max-width: 340px; }
-
 /* ---------- Davet kodu ---------- */
 .inviteCard {
   display: flex;
@@ -36,21 +34,12 @@
   user-select: all;
 }
 
-/* ---------- Öğrenci ızgarası ----------
-   Satırda 6 kart, sayfada 18 (üç tam satır — bkz. `PAGE_SIZE`). Kartlar kare:
-   `aspect-ratio` genişliğe göre yüksekliği veriyor.
-
-   6 sütunda kart dar (1280px ekranda ~155px, 1440px'te ~180px), bu yüzden kart
-   içi sıkı: orta boy avatar, küçük dolgu, ad tek satır. İçerik kareye sığmazsa
-   `aspect-ratio` onu kesmiyor — kart hafifçe uzuyor ve satır hizası korunuyor.
-
-   Dar ekranda sütun sayısı düşüyor; tek sütunda kare olmak kartı telefonda
-   gereksiz uzatacağı için orada yükseklik içeriğe bırakılıyor. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-3);
-}
+/* ---------- Öğrenci kartı ----------
+   Izgaranın kendisi `components/directory` bileşeninde (satıra sığdığı kadar
+   kart, en az 150px). Kart kare: `aspect-ratio` genişliğe göre yüksekliği
+   veriyor. Kart dar olabildiği için kart içi sıkı: orta boy avatar, küçük
+   dolgu, ad tek satır. İçerik kareye sığmazsa `aspect-ratio` onu kesmiyor —
+   kart hafifçe uzuyor ve satır hizası korunuyor. */
 
 .card {
   aspect-ratio: 1 / 1;
@@ -120,20 +109,7 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 1200px) {
-  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-@media (max-width: 900px) {
-  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 640px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
+/* Telefonda tek sütun: kareyi zorlamak kartı gereksiz uzatıyor. */
 @media (max-width: 420px) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
   .card { aspect-ratio: auto; }
-  .toolbar { max-width: none; }
 }
