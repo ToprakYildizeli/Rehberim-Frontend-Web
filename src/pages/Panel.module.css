@@ -103,11 +103,17 @@
 /* ============ Kart başlığı + denetimler ============ */
 .cmpHead {
   display: flex; align-items: center; justify-content: space-between;
-  gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4);
+  gap: var(--space-3); margin-bottom: var(--space-4);
+  /* Sarmıyor: sararsa denetimler bir alt satıra düşüyordu. Ekranda görülen
+     hata buydu — "2. Aşama" seçilince öğrenci listesi kısaldığı için açılır
+     kutu daralıyor, şerit yeniden diziliyor ve aşağı sarkıyordu. */
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 .cmpTitle {
   display: flex; align-items: center; gap: 6px;
   font-size: var(--fs-xl); font-weight: 600; margin: 0; color: var(--text);
+  white-space: nowrap; min-width: 0; flex: 0 1 auto; overflow: hidden;
 }
 .cmpControls {
   display: flex;
@@ -122,9 +128,10 @@
   padding-bottom: 2px;
 }
 .dimSelect {
-  max-width: 190px;
-  min-width: 110px;
-  flex: 0 1 auto;
+  /* SABİT genişlik: yerli `select` en uzun seçeneğine göre genişliyor, aşama
+     değişince liste değiştiği için şerit yeniden diziliyordu. */
+  width: 210px;
+  flex: 0 0 210px;
   font-size: var(--fs-xs);
   padding-inline: var(--space-2);
 }
@@ -183,12 +190,74 @@
 .valSoft { font-size: var(--fs-2xs); color: var(--text-muted); }
 
 /* ============ Net grafiği ============ */
-.trendSvg { width: 100%; height: auto; max-height: 300px; display: block; margin-top: var(--space-2); }
+.trendSvg { width: 100%; height: auto; display: block; margin-top: var(--space-2); }
+
+/* Grafik + ders ayrıntısı. SVG en-boy oranını koruduğu için geniş ekranda
+   sağında kocaman bir boşluk kalıyordu; o boşluk artık ders kırılımı. */
+.chartWrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-4);
+  align-items: start;
+}
+.chartCol { min-width: 0; }
+
+.detay {
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  background: var(--bg-alt);
+}
+.detayUst {
+  display: flex; align-items: center; gap: 8px;
+  padding-bottom: var(--space-2); margin-bottom: 2px;
+  min-width: 0;
+}
+.detayKim { display: flex; flex-direction: column; min-width: 0; }
+.detayAd {
+  font-size: var(--fs-sm); font-weight: 700; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.detaySinif { font-size: var(--fs-2xs); color: var(--text-muted); }
+
+.detayRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px 58px;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 2px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.detayHead {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.detayToplam {
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2px;
+}
+.detayDers { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.detaySayi { text-align: right; font-variant-numeric: tabular-nums; }
+.detayFoot {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+}
 .grid { stroke: var(--border); stroke-width: 1; }
 .axisTxt { fill: var(--text-muted); font-size: var(--fs-sm); font-weight: 500; }
 
 @media (max-width: 1000px) {
   .kpiRow { grid-template-columns: repeat(2, 1fr); }
+  /* Dar ekranda ayrıntı grafiğin altına iner. */
+  .chartWrap { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .kpiRow { grid-template-columns: 1fr; }

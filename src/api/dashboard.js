@@ -99,14 +99,71 @@ async function fetchDashboard() {
     const tur = list
       .filter((e) => e.exam_type === type && e.exam_date <= today)
       .sort((a, c) => (a.exam_date < c.exam_date ? 1 : -1));   // yeniden eskiye
-    if (!tur.length) return { last: null, avg: null, count: 0, lastDate: null };
+    if (!tur.length) return { last: null, avg: null, count: 0, lastDate: null, lastName: '' };
     const toplam = tur.reduce((a, e) => a + e.total_net, 0);
     return {
       last: round1(tur[0].total_net),
       avg: round1(toplam / tur.length),
       count: tur.length,
       lastDate: tur[0].exam_date,
+      lastName: (tur[0].name || '').replace(/^(TYT|AYT)\s+/, ''),
     };
+  }
+
+  /** Bir türün ders kırılımı: her ders için son deneme neti ve ortalaması.
+   *
+   *  Ders adı **denemenin kendi satırlarından** okunur (`subject_label`), ders
+   *  kataloğundan değil — panel `/subjects/` çekmiyor. Ders listesi öğrenciye
+   *  göre değişir (alan dersleri), bu yüzden sabit bir liste yerine o
+   *  öğrencinin denemelerinde geçen dersler gösteriliyor.
+   *
+   *  Sıra: **en yeni denemedeki sıra**. Backend ders satırlarını müfredat
+   *  sırasıyla gönderiyor; alfabetik sıralamak Türkçe'yi Matematik'ten sonraya
+   *  atıyordu. */
+  function dersOzeti(list, type) {
+    const tur = list
+      .filter((e) => e.exam_type === type && e.exam_date <= today)
+      .sort((a, c) => (a.exam_date < c.exam_date ? 1 : -1));   // yeniden eskiye
+    if (!tur.length) return [];
+
+    const toplam = new Map();   // ders id → { label, max, nets: [] }
+    tur.forEach((e) => {
+      (e.subject_nets || []).forEach((n) => {
+        if (n.net == null) return;
+        if (!toplam.has(n.subject)) {
+          toplam.set(n.subject, { label: n.subject_label || '', max: n.question_count || null, nets: [] });
+        }
+        toplam.get(n.subject).nets.push(n.net);
+      });
+    });
+
+    // Son deneme neti: dersin geçtiği EN YENİ deneme (her deneme her dersi
+    // içermeyebilir — öğrenci yalnız iki dersin denemesini girmiş olabilir).
+    const sonlar = new Map();
+    tur.forEach((e) => {
+      (e.subject_nets || []).forEach((n) => {
+        if (n.net != null && !sonlar.has(n.subject)) sonlar.set(n.subject, n.net);
+      });
+    });
+
+    // Sıra: en yeni denemedeki sıra, sonra kalanlar.
+    const sira = [];
+    tur.forEach((e) => {
+      (e.subject_nets || []).forEach((n) => {
+        if (!sira.includes(n.subject) && toplam.has(n.subject)) sira.push(n.subject);
+      });
+    });
+
+    return sira.map((id) => {
+      const d = toplam.get(id);
+      return {
+        key: id,
+        label: d.label,
+        max: d.max,
+        last: round1(sonlar.get(id)),
+        avg: round1(d.nets.reduce((a, x) => a + x, 0) / d.nets.length),
+      };
+    });
   }
 
   const enriched = students.map((s) => {
@@ -141,6 +198,10 @@ async function fetchDashboard() {
       tytLast: tyt.last, tytAvg: tyt.avg, tytCount: tyt.count,
       aytLast: ayt.last, aytAvg: ayt.avg, aytCount: ayt.count,
       lastExamDate: [tyt.lastDate, ayt.lastDate].filter(Boolean).sort().at(-1) ?? null,
+      /* Net grafiğinin yanındaki ders ayrıntısı bu ikisinden besleniyor;
+         grafikte hangi aşama seçiliyse o anahtar okunuyor. */
+      net: { tyt, ayt },
+      dersler: { tyt: dersOzeti(b.exams, 'tyt'), ayt: dersOzeti(b.exams, 'ayt') },
       weeklyHours,
       hasWeekProgram: !!haftalik,
       compliance,

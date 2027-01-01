@@ -39,6 +39,9 @@ function trDate(iso) {
   return `${d} ${MONTH_SHORT[m - 1]}`;
 }
 
+/** 62.5 → "62,5" · null → "—" (Türkçe ondalık ayırıcı virgül). */
+const nf = (v) => (v == null ? '—' : String(v).replace('.', ','));
+
 const complianceColor = (c) => (c >= 80 ? 'var(--success)' : c >= 60 ? 'var(--warning)' : 'var(--danger)');
 
 export default function Panel() {
@@ -170,7 +173,17 @@ export default function Panel() {
             </div>
           </div>
           {secili
-            ? <NetChart series={secili} range={netSeries.range} />
+            ? (
+              <div className={s.chartWrap}>
+                <div className={s.chartCol}>
+                  <NetChart series={secili} range={netSeries.range} />
+                </div>
+                <DersAyrinti
+                  student={ogrenciler.find((x) => x.id === secili.id)}
+                  type={netType}
+                />
+              </div>
+            )
             : (
               <EmptyState
                 icon={<LineChart size={20} />}
@@ -246,12 +259,58 @@ export default function Panel() {
                 a={a} b={b}
                 value={(st) => st.weeklyHours}
                 max={Math.max(20, Math.ceil(Math.max(a.weeklyHours, b.weeklyHours)))}
-                fmt={(v) => `${String(v).replace('.', ',')} saat`}
+                fmt={(v) => `${nf(v)} saat`}
               />
             </div>
           )}
         </Card>
       )}
+    </div>
+  );
+}
+
+/** Grafiğin sağındaki ders kırılımı.
+ *
+ *  Grafik kartın tamamını kaplamıyordu: SVG en-boy oranını koruduğu için geniş
+ *  ekranda sağda kocaman bir boşluk kalıyordu. O boşluk artık seçili
+ *  öğrencinin o aşamadaki ders netlerini gösteriyor — son deneme ve ortalama
+ *  yan yana. */
+function DersAyrinti({ student, type }) {
+  const ozet = student?.net?.[type];
+  const dersler = student?.dersler?.[type] ?? [];
+  if (!ozet) return null;
+  return (
+    <div className={s.detay}>
+      {/* Kimin netlerine bakıldığı sütunun başında dursun: açılır kutu
+          yukarıda, gözün gittiği yer ise burası. */}
+      <div className={s.detayUst}>
+        <Avatar name={student.name} color={student.color} size="sm" />
+        <span className={s.detayKim}>
+          <span className={s.detayAd}>{student.name}</span>
+          <span className={s.detaySinif}>{student.grade}</span>
+        </span>
+      </div>
+      <div className={`${s.detayRow} ${s.detayHead}`}>
+        <span>Ders</span>
+        <span className={s.detaySayi}>Son</span>
+        <span className={s.detaySayi}>Ort.</span>
+      </div>
+      <div className={`${s.detayRow} ${s.detayToplam}`}>
+        <span>Toplam</span>
+        <span className={s.detaySayi}>{nf(ozet.last)}</span>
+        <span className={s.detaySayi}>{nf(ozet.avg)}</span>
+      </div>
+      {dersler.map((d) => (
+        <div key={d.key} className={s.detayRow}>
+          <span className={s.detayDers} title={d.label}>{d.label}</span>
+          <span className={s.detaySayi}>{nf(d.last)}</span>
+          <span className={s.detaySayi}>{nf(d.avg)}</span>
+        </div>
+      ))}
+      <p className={s.detayFoot}>
+        {ozet.count} deneme
+        {ozet.lastDate ? ` · son ${trDate(ozet.lastDate)}` : ''}
+      </p>
     </div>
   );
 }
@@ -309,8 +368,8 @@ function NetOlcut({ title, a, b, last, avg, max }) {
                   />
                 </span>
                 <span className={s.olcutVal}>
-                  <span className={s.valStrong}>{sn ?? '—'}</span>
-                  <span className={s.valSoft}>ort {o ?? '—'}</span>
+                  <span className={s.valStrong}>{nf(sn)}</span>
+                  <span className={s.valSoft}>ort {nf(o)}</span>
                 </span>
               </div>
             );
