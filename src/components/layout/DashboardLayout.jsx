@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Calendar, CalendarDays, ShieldCheck, Settings,
-  PanelLeftClose, PanelLeftOpen, Menu, Moon, Sun, LogOut,
+  PanelLeftClose, PanelLeftOpen, Menu, Moon, Sun, LogOut, Compass,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Avatar } from '../ui';
 import ConsentGate from '../ConsentGate';
 import ErrorBoundary from '../ErrorBoundary';
+import TourProvider from '../tour/TourProvider';
+import { useTour } from '../tour/tourContext';
 import { Logo, LogoMark } from '../ui/Logo';
 import s from './layout.module.css';
 
@@ -36,6 +38,7 @@ function ProfileMenu({ displayName, avatar }) {
   const ref = useRef(null);
   const { clearSession } = useAuth();
   const { theme, toggle } = useTheme();
+  const { baslat: turuBaslat } = useTour();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -55,7 +58,7 @@ function ProfileMenu({ displayName, avatar }) {
   }
 
   return (
-    <div className={s.profileWrap} ref={ref}>
+    <div className={s.profileWrap} ref={ref} data-tour="profil">
       <button
         type="button"
         className={s.profileBtn}
@@ -75,6 +78,16 @@ function ProfileMenu({ displayName, avatar }) {
           <button type="button" className={s.menuItem} role="menuitem" onClick={toggle}>
             {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             {theme === 'light' ? 'Koyu tema' : 'Açık tema'}
+          </button>
+          {/* Tur ilk girişte kendiliğinden açılıyor; buradan her zaman yeniden
+              izlenebilir (kullanıcı kararı, 1 Ocak 2027). */}
+          <button
+            type="button"
+            className={s.menuItem}
+            role="menuitem"
+            onClick={() => { setOpen(false); turuBaslat(); }}
+          >
+            <Compass size={15} /> Tanıtım turu
           </button>
           <button
             type="button"
@@ -112,6 +125,11 @@ export default function DashboardLayout() {
     [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.username || 'Rehber';
 
   return (
+    /* Tur katmanı panelin EN DIŞINDA: hem kenar çubuğunu hem sayfayı
+       vurgulayabilmesi, hem de profil menüsünün turu başlatabilmesi için.
+       Misafir sayfaları (giriş, kayıt) bu katmanın dışında kalıyor — orada
+       gezdirecek bir şey yok. */
+    <TourProvider>
     <div className={s.shell}>
       <div
         data-print="hide"
@@ -138,7 +156,7 @@ export default function DashboardLayout() {
             : <Logo height={31} className={s.brandLogo} />}
         </NavLink>
 
-        <nav className={s.nav}>
+        <nav className={s.nav} data-tour="menu">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -204,5 +222,6 @@ export default function DashboardLayout() {
       </div>
       </div>
     </div>
+    </TourProvider>
   );
 }

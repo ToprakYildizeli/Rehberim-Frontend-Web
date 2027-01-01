@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check, Copy, LogOut, MessageSquarePlus, Moon, Palette, ShieldCheck,
+  Check, Compass, Copy, LogOut, MessageSquarePlus, Moon, Palette, ShieldCheck,
   SlidersHorizontal, Sun, User, Users,
 } from 'lucide-react';
 import { Card, CardHeader, Button, Field, Input } from '../components/ui';
@@ -24,6 +24,7 @@ import {
 import { changePassword, updateMe } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useTour } from '../components/tour/tourContext';
 import s from './Ayarlar.module.css';
 import st from '../components/settings/settings.module.css';
 
@@ -43,6 +44,7 @@ export default function Ayarlar() {
   const navigate = useNavigate();
   const { user, updateUser, saveSession, clearSession } = useAuth();
   const { theme, toggle, palette, setPalette, palettes } = useTheme();
+  const { baslat: turuBaslat } = useTour();
 
   const isCounselor = user?.role === 'counselor';
   const inviteCode = user?.profile?.invite_code ?? null;
@@ -146,12 +148,13 @@ export default function Ayarlar() {
           640px'lik bir sütuna sıkıştırıyordu; dikey nav ile kalan genişliğin
           tamamı ayarlara kalıyor. */}
       <nav className={s.nav} role="tablist" aria-orientation="vertical"
-           aria-label="Ayarlar bölümleri">
+           aria-label="Ayarlar bölümleri" data-tour="ayarlar-menu">
         {tabs.map(({ value, label, icon: Icon }) => (
           <button
             key={value}
             role="tab"
             aria-selected={value === tab}
+            data-tour={`ayarlar-sekme-${value}`}
             className={`${s.navItem} ${value === tab ? s.navItemOn : ''}`}
             onClick={() => setTab(value)}
           >
@@ -163,7 +166,10 @@ export default function Ayarlar() {
 
       {/* Hesap sekmesi başlığıyla birlikte daralır: yalnız kartları ortalamak,
           başlığı solda tek başına bırakıp hizasız gösteriyordu. */}
-      <div className={`${s.content} ${tab === 'hesap' ? st.narrowContent : ''}`}>
+      <div
+        className={`${s.content} ${tab === 'hesap' ? st.narrowContent : ''}`}
+        data-tour="ayarlar-icerik"
+      >
         {/* "Bildir" her sekmede görünür: kullanıcı hangi ekranda takıldıysa
             oradan yazabilsin (kullanıcı isteği, 20 Eyl 2026). */}
         <header className={s.contentHead}>
@@ -281,6 +287,19 @@ export default function Ayarlar() {
             remove={deletePublisher}
             addLabel="Yeni yayınevi"
           />
+          {/* Tur ilk girişte bir kez kendiliğinden açılıyor; ikinci yolu burası.
+              Öteki giriş profil menüsünde (DashboardLayout). */}
+          <Card className={s.wide}>
+            <CardHeader title="Tanıtım turu" />
+            <div className={s.option}>
+              <div>
+                <p className={s.optionLabel}>Uygulama turunu yeniden izle</p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={turuBaslat}>
+                <Compass size={14} /> Turu başlat
+              </Button>
+            </div>
+          </Card>
         </>
       )}
 

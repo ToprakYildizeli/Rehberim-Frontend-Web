@@ -44,12 +44,14 @@ const fmtDate = (iso) => {
   return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
 };
 
+/* `tour`: tanıtım turunun sekmeyi bulup tıklaması için (bkz. components/tour).
+   Görünür bir etkisi yok, yalnız hap `data-tour` niteliği taşır. */
 const TABS = [
-  { value: 'kitaplar', label: 'Kitaplar' },
-  { value: 'denemeler', label: 'Denemeler' },
-  { value: 'program', label: 'Ders Programı' },
-  { value: 'konular', label: 'Konu Takibi' },
-  { value: 'basarimlar', label: 'Başarımlar' },
+  { value: 'kitaplar', label: 'Kitaplar', tour: 'sekme-kitaplar' },
+  { value: 'denemeler', label: 'Denemeler', tour: 'sekme-denemeler' },
+  { value: 'program', label: 'Ders Programı', tour: 'sekme-program' },
+  { value: 'konular', label: 'Konu Takibi', tour: 'sekme-konular' },
+  { value: 'basarimlar', label: 'Başarımlar', tour: 'sekme-basarimlar' },
 ];
 
 export default function OgrenciDetay() {
@@ -114,13 +116,23 @@ export default function OgrenciDetay() {
         </div>
       </Card>
 
-      <PillGroup options={TABS} value={tab} onChange={setTab} className={s.tabs} />
+      <PillGroup
+        options={TABS}
+        value={tab}
+        onChange={setTab}
+        className={s.tabs}
+        data-tour="ogrenci-sekmeler"
+      />
 
-      {tab === 'kitaplar' && <KitaplarTab studentId={student.id} />}
-      {tab === 'denemeler' && <DenemelerTab studentId={student.id} />}
-      {tab === 'program' && <ProgramTab studentId={student.id} />}
-      {tab === 'basarimlar' && <BasarimlarTab studentId={student.id} />}
-      {tab === 'konular' && <KonuTakibiTab student={student} />}
+      {/* Sekme içeriği tek bir sarmalda: tanıtım turu açık sekmenin içeriğini
+          bütün olarak vurgulayabilsin. Sarmalın kendi stili yok. */}
+      <div data-tour="ogrenci-icerik">
+        {tab === 'kitaplar' && <KitaplarTab studentId={student.id} />}
+        {tab === 'denemeler' && <DenemelerTab studentId={student.id} />}
+        {tab === 'program' && <ProgramTab studentId={student.id} />}
+        {tab === 'basarimlar' && <BasarimlarTab studentId={student.id} />}
+        {tab === 'konular' && <KonuTakibiTab student={student} />}
+      </div>
     </div>
   );
 }

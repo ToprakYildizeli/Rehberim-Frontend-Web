@@ -159,7 +159,7 @@ export default function Takvim() {
 
   return (
     <div className={s.page}>
-      <Card>
+      <Card data-tour="takvim-ay">
         <div className={s.calHead}>
           <h2 className={s.month}>{MONTHS[cursor.month]} {cursor.year}</h2>
           <div className={s.navGroup}>
@@ -222,7 +222,7 @@ export default function Takvim() {
         </div>
       </Card>
 
-      <Card className={s.agendaCard}>
+      <Card className={s.agendaCard} data-tour="takvim-form">
         <div className={s.agendaHead}>
           <h2 className={s.agendaDate}>{selectedLabel}</h2>
           {selectedDays.length > 1 && (

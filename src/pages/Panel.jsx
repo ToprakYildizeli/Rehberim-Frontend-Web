@@ -89,7 +89,7 @@ export default function Panel() {
     <div className={s.page}>
       {/* ── Özet kutuları ── */}
       {prefs.show_kpis && (
-        <div className={s.kpiRow}>
+        <div className={s.kpiRow} data-tour="panel-ozet">
           <KpiCard icon={<Users size={18} />} value={kpis.count} label="Öğrenci" tone="accent" />
           <KpiCard
             icon={<CalendarPlus size={18} />}
@@ -116,7 +116,7 @@ export default function Panel() {
 
       {/* ── Bugünkü görüşmeler ── */}
       {prefs.show_upcoming && (
-        <Card>
+        <Card data-tour="panel-gorusmeler">
           <CardHeader
             title="Bugünkü Görüşmeler"
             actions={<span className={s.countBadge}>{bugunkuGorusmeler.length}</span>}
@@ -150,7 +150,7 @@ export default function Panel() {
 
       {/* ── Net grafiği: tek öğrenci ── */}
       {prefs.show_net_chart && (
-        <Card>
+        <Card data-tour="panel-net">
           <div className={s.cmpHead}>
             <h2 className={s.cmpTitle}><LineChart size={16} /> Öğrenci Net Grafiği</h2>
             <div className={s.cmpControls}>
@@ -197,7 +197,7 @@ export default function Panel() {
 
       {/* ── Karşılaştırma: iki öğrenci, ölçütler alt alta ── */}
       {prefs.show_comparison && (
-        <Card>
+        <Card data-tour="panel-karsilastir">
           <div className={s.cmpHead}>
             <h2 className={s.cmpTitle}><BarChart3 size={16} /> Karşılaştır</h2>
             <div className={s.cmpControls}>

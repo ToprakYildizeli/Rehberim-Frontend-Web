@@ -88,7 +88,7 @@ export default function Directory({
 
   return (
     <div className={s.shell}>
-      <aside className={s.side}>
+      <aside className={s.side} data-tour="rehber-yan">
         <SearchInput
           className={s.search}
           placeholder={searchPlaceholder}
@@ -155,7 +155,7 @@ export default function Directory({
         </div>
       </aside>
 
-      <div className={s.main}>
+      <div className={s.main} data-tour="rehber-kartlar">
         {bos
           ? empty
           : filtered.length === 0

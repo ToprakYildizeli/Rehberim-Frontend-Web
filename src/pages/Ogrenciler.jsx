@@ -116,7 +116,7 @@ function InviteCodeCard() {
   }
 
   return (
-    <Card className={s.inviteCard}>
+    <Card className={s.inviteCard} data-tour="davet-kodu">
       <div className={s.inviteText}>
         <p className={s.inviteLabel}>Davet Kodun</p>
       </div>
