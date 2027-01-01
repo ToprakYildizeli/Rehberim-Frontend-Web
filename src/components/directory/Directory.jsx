@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Avatar, Card, EmptyState, SearchInput, Select } from '../ui';
-import { compareBySurname, firstNamesOf, letterOf, surnameOf } from './directoryUtils';
+import {
+  compareBySurname, firstNamesOf, letterIndex, letterOf, surnameOf,
+} from './directoryUtils';
 import s from './Directory.module.css';
 
 /**
@@ -45,11 +47,9 @@ export default function Directory({
     Object.fromEntries(filters.map((f) => [f.key, f.options[0].value]))
   );
 
-  const ordered = useMemo(() => (items ?? []).slice().sort(compareBySurname), [items]);
-
   const filtered = useMemo(() => {
     const q = trLower(query).trim();
-    return ordered.filter((it) => {
+    return (items ?? []).filter((it) => {
       for (const f of filters) {
         const opt = f.options.find((o) => o.value === picked[f.key]);
         if (opt?.test && !opt.test(it)) return false;
@@ -60,19 +60,29 @@ export default function Directory({
         .map(trLower);
       return hay.some((h) => h.includes(q));
     });
-  }, [ordered, filters, picked, query, searchText]);
+  }, [items, filters, picked, query, searchText]);
 
-  // Harf grupları: liste zaten soyada göre sıralı, tek geçişte bölünüyor.
+  /* Önce harfe göre kümele, sonra harfleri Türk alfabesine göre sırala.
+     Tersi (önce sırala, sonra ardışık aynı harfleri birleştir) bir harfin
+     listede birden çok kez görünmesine yol açıyordu: sıralama Ç'yi C'nin
+     çeşidi sayan bir tarayıcıda adlar C ve Ç arasında dönüşümlü diziliyor,
+     aynı harfli iki grup oluşuyor ve React'te `key` çakışıyordu — satırlar
+     yanlış başlığın altına düşüyor, aralarda boşluklar kalıyordu. */
   const groups = useMemo(() => {
-    const out = [];
+    const kume = new Map();
     filtered.forEach((it) => {
       const letter = letterOf(it.name);
-      const last = out[out.length - 1];
-      if (last && last.letter === letter) last.items.push(it);
-      else out.push({ letter, items: [it] });
+      if (!kume.has(letter)) kume.set(letter, []);
+      kume.get(letter).push(it);
     });
-    return out;
+    return Array.from(kume, ([letter, grup]) => ({
+      letter,
+      items: grup.sort(compareBySurname),
+    })).sort((a, b) => letterIndex(a.letter) - letterIndex(b.letter));
   }, [filtered]);
+
+  // Sağdaki kutular soldaki listeyle aynı sırada olsun.
+  const sirali = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
   const bos = (items ?? []).length === 0;
 
@@ -159,7 +169,7 @@ export default function Directory({
                 />
               </Card>
             )
-            : <div className={s.grid}>{filtered.map((it) => renderCard(it))}</div>}
+            : <div className={s.grid}>{sirali.map((it) => renderCard(it))}</div>}
       </div>
     </div>
   );

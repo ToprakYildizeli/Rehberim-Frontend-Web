@@ -24,6 +24,21 @@ export function letterOf(name) {
   return /\p{L}/u.test(c) ? c : '#';
 }
 
+/** Türk alfabesi. Harf başlıklarının sırası buradan geliyor, sıralama
+ *  işlevinden değil: `localeCompare(…, 'tr')` her tarayıcıda Türk harf
+ *  sırasını vermiyor (Ç'yi C'nin bir çeşidi sayan sıralamada adlar C ve Ç
+ *  arasında dönüşümlü diziliyor, harf grupları da bölünüyordu). */
+const ALFABE = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+
+/** Harfin sıra numarası: Türk alfabesindeki yeri; alfabede olmayan harfler
+ *  (Q, W, X, yabancı harfler) onun ardından, "#" en sonda. */
+export function letterIndex(letter) {
+  const i = ALFABE.indexOf(letter);
+  if (i !== -1) return i;
+  if (letter === '#') return 1e6;
+  return 1000 + (letter.codePointAt(0) ?? 0);
+}
+
 /** Soyad, sonra ad; Türkçe sıralama (Ç, Ğ, İ, Ö, Ş, Ü kendi yerlerinde). */
 export function compareBySurname(a, b) {
   const byLast = surnameOf(a.name).localeCompare(surnameOf(b.name), 'tr');
