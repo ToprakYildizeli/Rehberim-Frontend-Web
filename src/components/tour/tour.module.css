@@ -1,0 +1,126 @@
+/* Tanıtım turu — örtü, ışık halkası ve balon.
+   Renkler temadan (`var(--...)`) geliyor; tek istisna karartma, o da modal
+   örtüsüyle birebir aynı değer (bkz. ui.module.css → .overlay). */
+
+.katman {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-modal) + 10);   /* modal ve açılır katmanların da üstünde */
+}
+
+/* Hedefsiz adımda düz karartma. */
+.perde {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  animation: turGir 0.15s ease;
+}
+
+/* Hedefin etrafındaki ışık halkası. Karartma bu kutunun dev gölgesi:
+   dört ayrı dikdörtgen çizmek yerine tek eleman, tek ölçüm. */
+.isik {
+  position: fixed;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  pointer-events: none;
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+
+.balon {
+  position: fixed;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-5);
+  animation: turPop 0.18s ease;
+}
+
+/* Hedef bulunamayan adımlarda balon ekranın ortasında durur. `transform` ile
+   hizalandığı için pop animasyonu onu yerinden oynatıyordu; burada yalnız
+   sönümleme kalıyor. */
+.balonOrta {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation: turGir 0.18s ease;
+}
+
+.kapat {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  line-height: 0;
+}
+
+.kapat:hover { color: var(--text); background: var(--bg-alt); }
+
+.ekran {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--space-1);
+  padding-right: var(--space-6);   /* kapatma düğmesine çarpmasın */
+}
+
+.baslik {
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  color: var(--text);
+  margin: 0 0 var(--space-3);
+  padding-right: var(--space-6);
+}
+
+.satir {
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-3);
+}
+
+.satir:last-of-type { margin-bottom: var(--space-4); }
+
+.alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.sayac {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dugmeler {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@keyframes turGir {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes turPop {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perde, .balon, .isik { animation: none; transition: none; }
+}

@@ -1,11 +1,14 @@
 /* Rehber tercihleri (D3) — /api/preferences/.
 
-   İki tür ayarı bir arada taşır:
+   Üç tür ayarı bir arada taşır:
    - **Yeni program varsayılanları** (gün sayısı, saatli/saatsiz, tahta düzeni):
      Ders Programı'nda program açılırken ön dolgu olarak kullanılır.
    - **Panel bölümleri**: Panel'deki her bloğun görünüp görünmeyeceği. Uygulamada
      e-posta/push teslimat altyapısı yok; "bildirim tercihi" burada Panel'in zaten
      hesapladığı bölümleri süzmek demek (api-reference §5.9).
+   - **Tanıtım turu**: `tour_completed` — turun izlenip izlenmediği. Tarayıcıda
+     değil hesapta duruyor (kullanıcı kararı, 1 Ocak 2027) ki rehber ikinci bir
+     cihazdan girdiğinde turu baştan izlemek zorunda kalmasın.
 
    Değer **modül düzeyinde önbelleklenir**: Panel ve Ders Programı aynı ayarı
    birbirinden habersiz okuyor, her açılışta ayrı istek atmasınlar diye.
@@ -60,6 +63,9 @@ export const DEFAULT_PREFERENCES = {
   show_topic_tracking: true,
   show_comparison: true,
   net_change_drops_only: false,
+  // Tanıtım turu izlendi mi (api-reference §5.9, 1 Ocak 2027). `false` iken tur
+  // ilk girişte kendiliğinden açılır.
+  tour_completed: false,
 };
 
 let cached = null;      // son bilinen değer
@@ -75,7 +81,10 @@ export async function getPreferences() {
         cached = { ...DEFAULT_PREFERENCES, ...ekranaCevir(data) };
         return cached;
       })
-      .catch(() => ({ ...DEFAULT_PREFERENCES }))
+      /* Sunucu okunamadıysa turu AÇILMIŞ say: tercih gelmedi diye ilk giriş
+         turunu her seferinde açmak, onu bir kez kaçırmaktan kötü. Geri kalan
+         alanlarda varsayılana düşmek zararsız (Panel süzülmemiş görünür). */
+      .catch(() => ({ ...DEFAULT_PREFERENCES, tour_completed: true }))
       .finally(() => { inflight = null; });
   }
   return inflight;

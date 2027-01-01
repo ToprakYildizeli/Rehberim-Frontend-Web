@@ -429,9 +429,12 @@ export function Spinner({ size = 18 }) {
 }
 
 /* ---------- PillGroup (filter tabs) ---------- */
-export function PillGroup({ options, value, onChange, className }) {
+/** Hap şeridi. Bir seçeneğe `tour` verilirse o hap `data-tour` niteliği taşır;
+ *  tanıtım turu sekmeyi buradan bulup tıklıyor (bkz. components/tour).
+ *  Kalan props (ör. şeridin kendi `data-tour`u) dış kapsayıcıya geçer. */
+export function PillGroup({ options, value, onChange, className, ...rest }) {
   return (
-    <div className={cx(s.pillGroup, className)} role="tablist">
+    <div className={cx(s.pillGroup, className)} role="tablist" {...rest}>
       {options.map((opt) => {
         const val = opt.value ?? opt;
         const lbl = opt.label ?? opt;
@@ -441,6 +444,7 @@ export function PillGroup({ options, value, onChange, className }) {
             type="button"
             role="tab"
             aria-selected={val === value}
+            data-tour={opt.tour}
             className={cx(s.pill, val === value && s.pillActive)}
             onClick={() => onChange(val)}
           >
