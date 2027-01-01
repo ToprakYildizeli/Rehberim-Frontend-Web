@@ -18,6 +18,18 @@ export function initialsOf(name = '') {
     .toLocaleUpperCase('tr-TR');
 }
 
+/** Öğrenci avatarının rengi: adın hash'i değil, **alanı**.
+ *  9 ve 10. sınıfta alan yok (backend yasaklıyor) → nötr ton. */
+const FIELD_COLORS = {
+  say: 'var(--field-say)',
+  ea: 'var(--field-ea)',
+  soz: 'var(--field-soz)',
+};
+
+export function fieldColor(studyField) {
+  return FIELD_COLORS[studyField] ?? 'var(--field-none)';
+}
+
 export function colorFor(name = '') {
   let hash = 0;
   for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;

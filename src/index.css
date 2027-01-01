@@ -61,6 +61,16 @@
   --violet: #7c3aed;
   --violet-bg: #f5f3ff;
   --violet-text: #6d28d9;
+
+  /* ---- ALAN RENKLERİ (öğrenci avatarı) ----
+     Avatar rengi ada göre rastgele değil, öğrencinin alanına göre seçiliyor
+     (kullanıcı isteği, 1 Ocak 2027): listeye bakan rehber kimin hangi alandan
+     olduğunu okumadan görüyor. Durum renkleri gibi rampın DIŞINDA: anlam
+     taşıyorlar, sayısalın mavisi her palette mavi kalmalı. */
+  --field-say: #3b5bdb;   /* sayısal — mavi */
+  --field-ea: #f59e0b;    /* eşit ağırlık — sarı */
+  --field-soz: #f4511e;   /* sözel — kırmızı-turuncu */
+  --field-none: #94a3b8;  /* alan seçmemiş (9 ve 10. sınıf) */
   --cyan: #06b6d4;
   --cyan-bg: #ecfeff;
   --cyan-text: #0e7490;
@@ -203,9 +213,16 @@
   --violet: #a78bfa;
   --violet-bg: rgba(124, 58, 237, 0.15);
   --violet-text: #c4b5fd;
+
   --cyan: #22d3ee;
   --cyan-bg: rgba(6, 182, 212, 0.12);
   --cyan-text: #67e8f9;
+
+  /* Alan renkleri: koyu temada biraz açık tonlar (bkz. :root). */
+  --field-say: #4c6ef5;
+  --field-ea: #f59e0b;
+  --field-soz: #fb7250;
+  --field-none: #64748b;
 
   /* ---- kategorik ramp (koyu zeminde biraz daha parlak) ---- */
   --cat-1: #4c6ef5;

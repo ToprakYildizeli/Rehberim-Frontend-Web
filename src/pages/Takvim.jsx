@@ -63,6 +63,14 @@ export default function Takvim() {
     return () => { alive = false; };
   }, [reloadKey]);
 
+  /* Randevu ucunda öğrencinin alanı yok; avatar rengi öğrenci listesinden
+     okunuyor ki takvimdeki avatar öğrenci kartındakiyle aynı renkte olsun. */
+  const renkler = useMemo(
+    () => new Map(students.map((st) => [st.id, st.color])),
+    [students]
+  );
+  const ogrenciRengi = (id) => renkler.get(id);
+
   const byDate = useMemo(() => {
     const map = new Map();
     (items ?? []).forEach((a) => {
@@ -244,7 +252,7 @@ export default function Takvim() {
                     {a.student && (
                         <Avatar
                             name={a.student.name}
-                            color={a.student.color}
+                            color={ogrenciRengi(a.studentId) ?? a.student.color}
                             size="sm"
                         />
                     )}

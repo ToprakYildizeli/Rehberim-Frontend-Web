@@ -2,10 +2,11 @@
    Backend yalnızca kimlik alanlarını döndürür; net/uyum/tamamlanma gibi metrikler
    henüz backend'de üretilmiyor, bu yüzden yer tutucu (null/boş) veriliyor. */
 import api from './client';
-import { colorFor } from '../components/ui/avatarUtils';
+import { fieldColor } from '../components/ui/avatarUtils';
 
 /** Backend öğrenci kaydını ekranların beklediği şekle çevirir.
-    Metrik alanları backend'de yok → null/boş (UI "—" gösterir). */
+    Metrik alanları backend'de yok → null/boş (UI "—" gösterir).
+    Avatar rengi alandan gelir (`fieldColor`), addan değil. */
 function adaptStudent(s) {
   // 12. sınıf ve mezun → sınav öğrencisi (TYT/AYT dersleri, 'eski' müfredat);
   // 9/10/11 → okul dersleri, 'maarif' müfredat. (Backend Student modeliyle aynı kural.)
@@ -18,7 +19,7 @@ function adaptStudent(s) {
     isExam,
     curriculum: isExam ? 'eski' : 'maarif',
     study_field: s.study_field,
-    color: colorFor(s.full_name),
+    color: fieldColor(s.study_field),
     lastNet: null,
     compliance: null,
     completion: null,
