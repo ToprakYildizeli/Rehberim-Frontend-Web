@@ -1,6 +1,9 @@
 /* Konu Takibi — gerçek backend (/api/topic-progress/).
    Rehber, öğrencisinin her konusuna 1-5 hâkimiyet seviyesi girer/düzenler.
-   Kayıt yoksa seviye kavramsal olarak 1'dir (backend satırları önceden üretmez). */
+   Kayıt yoksa seviye kavramsal olarak **3**'tür — `TopicProgress.level`ın
+   backend'deki varsayılanı (2 Oca 2027'den beri; öncesinde 1'di). Satırlar
+   önceden üretilmez; taban `OgrenciDetay`'deki `LEVEL_FLOOR` ile aynı olmak
+   zorunda. */
 import api from './client';
 
 /** GET /api/topic-progress/?student=<id>[&subject=<id>] → { topicId: level }.
