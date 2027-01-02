@@ -27,6 +27,7 @@ const NAV = [
 const TITLES = {
   '/panel': 'Panel',
   '/ogrenciler': 'Öğrenciler',
+  '/analiz': 'Karne',
   '/takvim': 'Takvim',
   '/ders-programi': 'Ders Programı Planlayıcı',
   '/onaylar': 'Onay Bekleyen Görevler',

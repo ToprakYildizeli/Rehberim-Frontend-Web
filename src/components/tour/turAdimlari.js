@@ -96,13 +96,13 @@ export function turAdimlari(ogrenciId) {
       ekran: 'Karne',
       baslik: 'Tek sayfada nerede duruyor',
       satirlar: [
-        'Karne, öğrencinin denemelerini, programını, konu takibini ve hedeflerini birlikte okuyup tek sayfaya indirir: üstte dönem özeti, altında ders ders satırlar — son net, ortalama, net oranı, konu seviyesi, son ayın çalışma süresi ve bunlardan çıkan derece.',
-        'Altındaki bulgular aciliyete göre sıralı. Asıl işi gören kural iki kaynağı birden okuyanlar: bir derste hem çalışma hem net düştüyse, ya da çalışma arttığı hâlde net düştüyse bunu ayrıca söyler.',
-        'Öğrencinin alanına düşmeyen dersler ayrı başlıkta durur ve uyarı üretmez — sayısal öğrencinin edebiyat neti düşük diye uyarı çıkmaz. Üstteki seçiciden öğrenci değiştirilir, Yazdır ile karne kâğıda çıkar.',
+        'Karne, öğrencinin denemelerini, programını, konu takibini ve hedeflerini birlikte okuyup tek sayfaya indirir: üstte dönem özeti, altında ders ders satırlar — net ve oranı, son denemedeki değişim, konu seviyesi, son ayın çalışma süresi ve bunlardan çıkan durum.',
+        'Altındaki bulgular aciliyete göre sıralı ve kapalı gelir; başlığa tıklayınca ayrıntısı açılır. Asıl işi gören kural iki kaynağı birden okuyanlar: bir derste hem çalışma hem net düştüyse, ya da çalışma arttığı hâlde net düştüyse bunu ayrıca söyler.',
+        'Öğrencinin alanına düşmeyen dersler ayrı başlıkta durur ve uyarı üretmez — sayısal öğrencinin edebiyat neti düşük diye uyarı çıkmaz. Ekran arama kutusuyla açılır — altında bugün görüşmen olanlar ve son baktığın karneler durur. Yazdır ile karne kâğıda çıkar.',
       ],
       satirlarOgrencisiz: [
-        'Karne, bir öğrencinin denemelerini, programını, konu takibini ve hedeflerini tek sayfada toplar: ders ders net, konu seviyesi, son ayın çalışma süresi ve bunlardan çıkan derece, altında da aciliyete göre sıralı bulgular.',
-        'Öğrencin olduğunda üstteki seçiciden kimin karnesine bakacağını seçersin.',
+        'Karne, bir öğrencinin denemelerini, programını, konu takibini ve hedeflerini tek sayfada toplar: ders ders net, konu seviyesi, son ayın çalışma süresi ve bunlardan çıkan durum, altında da aciliyete göre sıralı bulgular.',
+        'Öğrencin olduğunda ekran arama kutusuyla açılır; ayrıca bugün görüşmen olan öğrenciler ve son baktığın karneler orada listelenir.',
       ],
       yol: '/analiz',
       hedef: '[data-tour="karne"]',

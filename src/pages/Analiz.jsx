@@ -3,20 +3,30 @@
  * bulgu cümleleri `GET /api/analysis/` yanıtından geliyor (api-reference
  * §5.11). Eşikler ve ağırlıklar sunucuda tek yerde dursun diye böyle.
  *
- * Kenar çubuğunda kendi sayfası (kullanıcı kararı, 2 Ocak 2027): karne
- * öğrenci detayının bir sekmesiydi, ama rehber bunu bir ekran olarak
- * kullanıyor — öğrenci seçiciyle burada duruyor, seçim adrese yazılıyor
- * (`/analiz?ogrenci=7`) ki görüşme öncesi bağlantı paylaşılabilsin.
+ * İki durumu var (kullanıcı kararı, 2 Ocak 2027):
+ *
+ * - **Açılış.** Öğrenci seçili değilken karne değil bir başlangıç ekranı
+ *   çıkıyor: arama, bugünün görüşmeleri, son bakılan karneler. Rehber sayfaya
+ *   "şu öğrenciye bakayım" diye geliyor; listenin ilk öğrencisinin karnesini
+ *   açmak o niyetin cevabı değildi, üstelik yanlış öğrenciyle karşılaşmak
+ *   rehberi her seferinde seçiciye gönderiyordu.
+ * - **Karne.** Seçim adreste (`/analiz?ogrenci=7`), yani görüşme öncesi
+ *   bağlantı paylaşılabiliyor ve tarayıcı geri tuşu çalışıyor.
+ *
+ * Seçim bir açılır liste değil **arama**: rehberin otuz öğrencisi varken
+ * listeden ad aramak yazmaktan yavaş.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, AlertCircle, CheckCircle2, Info, Printer, CircleDashed,
+  Search, CalendarClock, History, X, ChevronDown,
 } from 'lucide-react';
 import {
-  Card, Avatar, Select, Button, EmptyState, Spinner, LoadError,
+  Card, Avatar, Button, EmptyState, Spinner, LoadError,
 } from '../components/ui';
 import { listStudents } from '../api/students';
+import { listAppointments } from '../api/appointments';
 import { getStudentAnalysis, ALAN_ETIKET } from '../api/analysis';
 import s from './Analiz.module.css';
 
@@ -37,17 +47,47 @@ const fmtHours = (min) => {
   if (min < 60) return `${min} dk`;
   return `${nf(min / 60)} sa`;
 };
-
-const BULGU_IKON = { kritik: AlertTriangle, dikkat: AlertCircle, iyi: CheckCircle2, bilgi: Info };
-
-/* Derece → renk. Eşikler backend'de; burada yalnız adın karşılığı var. */
-const DERECE_CLASS = {
-  'çok iyi': 'dereceCokIyi',
-  iyi: 'dereceIyi',
-  orta: 'dereceOrta',
-  zayıf: 'dereceZayif',
-  'çok zayıf': 'dereceCokZayif',
+const bugun = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
+
+/** Aramayı Türkçe'ye göre katlar: "ÇAĞRI" ve "cagri" aynı şeyi bulmalı.
+ *  `toLocaleLowerCase('tr')` I/İ ayrımını doğru yapıyor; şapkalı harfleri de
+ *  ASCII karşılığına indiriyoruz ki klavyeden hızlı yazan rehber bulsun. */
+const trFold = (metin) =>
+  (metin ?? '')
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h]);
+
+/* ---------- Son bakılanlar (yalnız bu tarayıcıda) ---------- */
+
+const SON_ANAHTAR = 'rehberim.karne.son';
+const SON_SINIR = 6;
+
+function sonBakilanlar() {
+  try {
+    const ham = JSON.parse(localStorage.getItem(SON_ANAHTAR) ?? '[]');
+    return Array.isArray(ham) ? ham.filter((x) => x && x.id) : [];
+  } catch {
+    return [];   // bozuk kayıt listeyi çökertmesin
+  }
+}
+
+function sonBakilanaEkle(ogrenci) {
+  try {
+    const liste = [
+      { id: ogrenci.id, name: ogrenci.name },
+      ...sonBakilanlar().filter((x) => x.id !== ogrenci.id),
+    ].slice(0, SON_SINIR);
+    localStorage.setItem(SON_ANAHTAR, JSON.stringify(liste));
+  } catch {
+    /* Depolama kapalıysa (gizli sekme, kota) liste boş kalır; karne çalışır. */
+  }
+}
+
+/* ---------- Sayfa ---------- */
 
 export default function Analiz() {
   const [params, setParams] = useSearchParams();
@@ -63,13 +103,15 @@ export default function Analiz() {
   }, []);
 
   const secili = params.get('ogrenci');
-  /* Adreste öğrenci yoksa listenin ilki: rehber sayfaya girdiğinde boş bir
-     seçici değil, hazır bir karne görsün. */
-  const aktif = useMemo(() => {
-    if (!students?.length) return null;
-    const bulunan = students.find((x) => String(x.id) === String(secili));
-    return bulunan ?? students[0];
-  }, [students, secili]);
+  const aktif = useMemo(
+    () => students?.find((x) => String(x.id) === String(secili)) ?? null,
+    [students, secili],
+  );
+
+  const sec = useCallback(
+    (ogrenci) => setParams(ogrenci ? { ogrenci: String(ogrenci.id) } : {}),
+    [setParams],
+  );
 
   if (listFailed) return <LoadError title="Öğrenci listesi yüklenemedi" />;
   if (!students) return <Card><div className={s.center}><Spinner /></div></Card>;
@@ -85,28 +127,240 @@ export default function Analiz() {
     );
   }
 
+  if (!aktif) return <Baslangic students={students} onSec={sec} />;
+
   return (
     <div className={s.page}>
       <div className={s.bar} data-print="hide">
-        <Select
-          className={s.picker}
-          value={aktif?.id ?? ''}
-          onChange={(e) => setParams({ ogrenci: e.target.value })}
-          aria-label="Öğrenci"
-        >
-          {students.map((o) => (
-            <option key={o.id} value={o.id}>{o.name}</option>
-          ))}
-        </Select>
+        <OgrenciArama
+          students={students}
+          onSec={sec}
+          placeholder={aktif.name}
+          className={s.barArama}
+        />
+        <Button variant="soft" onClick={() => setParams({})} title="Başlangıca dön">
+          <X size={15} /> Kapat
+        </Button>
         <Button variant="soft" onClick={() => window.print()}>
           <Printer size={15} /> Yazdır
         </Button>
       </div>
 
-      {aktif && <Karne student={aktif} key={aktif.id} />}
+      <Karne student={aktif} key={aktif.id} />
     </div>
   );
 }
+
+/* ---------- Açılış ---------- */
+
+function Baslangic({ students, onSec }) {
+  const [randevular, setRandevular] = useState(null);
+  const son = useMemo(sonBakilanlar, []);
+
+  useEffect(() => {
+    let alive = true;
+    listAppointments()
+      .then((d) => alive && setRandevular(d))
+      .catch(() => alive && setRandevular([]));   // takvim düşerse arama çalışsın
+    return () => { alive = false; };
+  }, []);
+
+  const gun = bugun();
+  const bugunkuler = (randevular ?? [])
+    .filter((r) => r.date === gun && r.studentId)
+    .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+  const ogrenciBul = (id) => students.find((x) => x.id === id) ?? null;
+
+  return (
+    <div className={s.acilis}>
+      <Card className={s.aramaKart}>
+        <OgrenciArama
+          students={students}
+          onSec={onSec}
+          autoFocus
+          buyuk
+          placeholder="Öğrenci ara"
+          className={s.buyukArama}
+        />
+      </Card>
+
+      <div className={s.ikili}>
+        <Card>
+          <h3 className={s.baslik}><CalendarClock size={15} /> Bugün görüşmen olanlar</h3>
+          {randevular === null ? (
+            <div className={s.center}><Spinner /></div>
+          ) : bugunkuler.length === 0 ? (
+            <p className={s.bos}>Bugün için takvimde görüşme yok.</p>
+          ) : (
+            <ul className={s.satirList}>
+              {bugunkuler.map((r) => {
+                const ogr = ogrenciBul(r.studentId);
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      className={s.satir}
+                      onClick={() => ogr && onSec(ogr)}
+                      disabled={!ogr}
+                    >
+                      <Avatar name={r.student?.name ?? ''} color={ogr?.color} size="sm" />
+                      <span className={s.satirAd}>{r.student?.name ?? 'Öğrenci'}</span>
+                      <span className={s.satirYan}>
+                        {r.time && <span className={s.saat}>{r.time}</span>}
+                        {r.category}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <h3 className={s.baslik}><History size={15} /> Son bakılanlar</h3>
+          {son.length === 0 ? (
+            <p className={s.bos}>Henüz karne açmadın.</p>
+          ) : (
+            <ul className={s.satirList}>
+              {son.map((k) => {
+                const ogr = ogrenciBul(k.id);
+                return (
+                  <li key={k.id}>
+                    <button
+                      type="button"
+                      className={s.satir}
+                      onClick={() => ogr && onSec(ogr)}
+                      disabled={!ogr}
+                    >
+                      <Avatar name={k.name} color={ogr?.color} size="sm" />
+                      <span className={s.satirAd}>{k.name}</span>
+                      {/* Listeden çıkmış öğrencinin karnesi açılamaz. */}
+                      <span className={s.satirYan}>{ogr ? ogr.grade : 'listede yok'}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Arama ---------- */
+
+function OgrenciArama({ students, onSec, placeholder, className, autoFocus, buyuk }) {
+  const [sorgu, setSorgu] = useState('');
+  const [acik, setAcik] = useState(false);
+  const [imlec, setImlec] = useState(0);
+  const sarmal = useRef(null);
+
+  const sonuclar = useMemo(() => {
+    const q = trFold(sorgu).trim();
+    const liste = q
+      ? students.filter((o) => trFold(o.name).includes(q))
+      : students;
+    return liste.slice(0, 8);
+  }, [students, sorgu]);
+
+  useEffect(() => { setImlec(0); }, [sorgu]);
+
+  /* Dışarı tıklayınca kapan: odak kaybına bakmak yetmiyor, listedeki düğmeye
+     tıklamak da odağı taşıyor ve seçim gerçekleşmeden liste kapanıyordu. */
+  useEffect(() => {
+    if (!acik) return undefined;
+    const kapat = (e) => {
+      if (sarmal.current && !sarmal.current.contains(e.target)) setAcik(false);
+    };
+    document.addEventListener('mousedown', kapat);
+    return () => document.removeEventListener('mousedown', kapat);
+  }, [acik]);
+
+  const secVe = (ogrenci) => {
+    setSorgu('');
+    setAcik(false);
+    onSec(ogrenci);
+  };
+
+  const tus = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setAcik(true);
+      setImlec((i) => Math.min(i + 1, sonuclar.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setImlec((i) => Math.max(i - 1, 0));
+    } else if (e.key === 'Enter' && sonuclar[imlec]) {
+      e.preventDefault();
+      secVe(sonuclar[imlec]);
+    } else if (e.key === 'Escape') {
+      setAcik(false);
+    }
+  };
+
+  return (
+    <div className={cx(s.arama, className)} ref={sarmal}>
+      <div className={cx(s.aramaKutu, buyuk && s.aramaKutuBuyuk)}>
+        <Search size={buyuk ? 18 : 15} className={s.aramaIkon} aria-hidden="true" />
+        <input
+          type="text"
+          className={s.aramaGirdi}
+          value={sorgu}
+          placeholder={placeholder}
+          aria-label="Öğrenci ara"
+          autoComplete="off"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- açılışın tek işi bu
+          autoFocus={autoFocus}
+          onChange={(e) => { setSorgu(e.target.value); setAcik(true); }}
+          onFocus={() => setAcik(true)}
+          onKeyDown={tus}
+        />
+      </div>
+
+      {acik && (
+        <ul className={s.sonucList}>
+          {sonuclar.length === 0 ? (
+            <li className={s.sonucBos}>Eşleşen öğrenci yok.</li>
+          ) : (
+            sonuclar.map((o, i) => (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  className={cx(s.sonuc, i === imlec && s.sonucSecili)}
+                  onMouseEnter={() => setImlec(i)}
+                  onClick={() => secVe(o)}
+                >
+                  <Avatar name={o.name} color={o.color} size="sm" />
+                  <span className={s.sonucAd}>{o.name}</span>
+                  <span className={s.sonucYan}>
+                    {o.grade}
+                    {o.study_field && ` · ${FIELD_LABEL[o.study_field] ?? o.study_field}`}
+                  </span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Karne ---------- */
+
+const BULGU_IKON = { kritik: AlertTriangle, dikkat: AlertCircle, iyi: CheckCircle2, bilgi: Info };
+
+/* Derece → renk. Eşikler backend'de; burada yalnız adın karşılığı var. */
+const DERECE_CLASS = {
+  'güçlü': 'dereceCokIyi',
+  iyi: 'dereceIyi',
+  orta: 'dereceOrta',
+  'gelişim aşamasında': 'dereceZayif',
+  'öncelikli alan': 'dereceCokZayif',
+};
 
 function Karne({ student }) {
   const [data, setData] = useState(null);
@@ -118,10 +372,14 @@ function Karne({ student }) {
     setData(null);
     setFailed(false);
     getStudentAnalysis(student.id)
-      .then((d) => alive && setData(d))
+      .then((d) => {
+        if (!alive) return;
+        setData(d);
+        sonBakilanaEkle(student);   // yalnız gerçekten açılan karne listeye girer
+      })
       .catch(() => alive && setFailed(true));
     return () => { alive = false; };
-  }, [student.id, version]);
+  }, [student, version]);
 
   if (failed) {
     return <LoadError title="Karne yüklenemedi" onRetry={() => setVersion((v) => v + 1)} />;
@@ -170,7 +428,7 @@ function Karne({ student }) {
             hint={`önceki ay ${fmtHours(o.studyMinutesPrev)}`} />
           <Stat label="Konu seviyesi"
             value={o.topicLevelAvg != null ? nf(o.topicLevelAvg, 2) : '—'}
-            hint={`${o.weakTopics}/${o.topicCount} konu zayıf`} />
+            hint={`${o.topicCount} konunun ${o.weakTopics}'i gelişim aşamasında`} />
           {o.pendingApproval > 0 && (
             <Stat label="Onay bekleyen görev" value={o.pendingApproval} warn />
           )}
@@ -178,7 +436,6 @@ function Karne({ student }) {
       </Card>
 
       <Card>
-        <h3 className={s.baslik}>Ders ders</h3>
         {subjects.length === 0 ? (
           <EmptyState
             icon={<CircleDashed size={22} />}
@@ -200,17 +457,7 @@ function Karne({ student }) {
           />
         ) : (
           <ul className={s.bulguList}>
-            {findings.map((f) => {
-              const Icon = BULGU_IKON[f.level] ?? Info;
-              return (
-                <li key={f.key} className={cx(s.bulgu, s[`bulgu_${f.level}`])}>
-                  <Icon className={s.bulguIkon} size={17} aria-hidden="true" />
-                  <span className={s.bulguBaslik}>{f.title}</span>
-                  <span className={s.bulguAlan}>{ALAN_ETIKET[f.area] ?? ''}</span>
-                  <span className={s.bulguDetay}>{f.detail}</span>
-                </li>
-              );
-            })}
+            {findings.map((f) => <Bulgu key={f.key} f={f} />)}
           </ul>
         )}
 
@@ -233,12 +480,11 @@ function DersTablosu({ rows, extra }) {
         <thead>
           <tr>
             <th className={s.thAd}>Ders</th>
-            <th>Son net</th>
-            <th>Ortalama</th>
-            <th>Net oranı</th>
+            <th className={s.thNet}>Net</th>
+            <th>Değişim</th>
             <th>Konu sev.</th>
             <th>Son ay</th>
-            <th className={s.thDerece}>Derece</th>
+            <th className={s.thDerece}>Durum</th>
           </tr>
         </thead>
         <tbody>
@@ -246,7 +492,7 @@ function DersTablosu({ rows, extra }) {
           {extra.length > 0 && (
             <>
               <tr className={s.ayirac}>
-                <td colSpan={7}>Alan dışı — bulgu üretilmez</td>
+                <td colSpan={6}>Alan dışı — bulgu üretilmez</td>
               </tr>
               {extra.map((r) => <DersSatiri key={r.subject} r={r} disi />)}
             </>
@@ -265,34 +511,63 @@ function DersSatiri({ r, disi }) {
         {r.label}
         {r.isSection && <span className={s.bolumRozet}>bölüm</span>}
       </td>
-      <td>
-        {r.netLast == null ? '—' : (
+      {/* Net ve oranı tek hücrede: oran ayrı sütunken tablo yedi sayı
+          genişliğinde oluyordu ve "%33" ile "2,00/6" aynı şeyi iki kez
+          söylüyordu. Çubuk oranı bakmadan okutuyor. */}
+      <td className={s.tdNet}>
+        {r.netLast == null ? <span className={s.yok}>—</span> : (
           <>
-            {nf(r.netLast, 2)}
-            <span className={s.soru}>/{r.questionCount}</span>
+            <span className={s.netSayi}>
+              {nf(r.netLast, 2)}<span className={s.soru}> / {r.questionCount}</span>
+            </span>
+            <span className={s.netBar} aria-hidden="true">
+              <span
+                className={s.netDolu}
+                style={{ width: `${Math.round(Math.max(0, Math.min(1, r.netRatio ?? 0)) * 100)}%` }}
+              />
+            </span>
           </>
         )}
       </td>
       <td>
-        {r.netAvg == null ? '—' : nf(r.netAvg, 2)}
-        {delta != null && delta !== 0 && (
+        {delta == null || delta === 0 ? <span className={s.yok}>—</span> : (
           <span className={cx(s.delta, delta > 0 ? s.deltaArti : s.deltaEksi)}>
             {delta > 0 ? '▲' : '▼'} {nf(Math.abs(delta), 2)}
           </span>
         )}
       </td>
-      <td>{r.netRatio == null ? '—' : `%${Math.round(r.netRatio * 100)}`}</td>
-      <td>
-        {r.topicAvg == null ? '—' : nf(r.topicAvg, 2)}
-        {r.topicWeak > 0 && <span className={s.zayifKonu}>{r.topicWeak} zayıf</span>}
-      </td>
-      <td>{fmtHours(r.studyMinutes)}</td>
+      <td>{r.topicAvg == null ? <span className={s.yok}>—</span> : nf(r.topicAvg, 2)}</td>
+      <td>{r.studyMinutes ? fmtHours(r.studyMinutes) : <span className={s.yok}>—</span>}</td>
       <td className={s.tdDerece}>
         {r.grade
           ? <span className={cx(s.derece, s[DERECE_CLASS[r.grade]])}>{r.grade}</span>
-          : '—'}
+          : <span className={s.yok}>—</span>}
       </td>
     </tr>
+  );
+}
+
+/** Bulgu satırı — **kapalı açılır** (kullanıcı kararı, 2 Ocak 2027).
+ *  Sekiz bulgunun ayrıntısı birden açıkken sayfa duvara dönüyordu; başlıklar
+ *  tek ekranda görünsün, ayrıntı isteyene açılsın. */
+function Bulgu({ f }) {
+  const [acik, setAcik] = useState(false);
+  const Icon = BULGU_IKON[f.level] ?? Info;
+  return (
+    <li className={cx(s.bulgu, s[`bulgu_${f.level}`], acik && s.bulguAcik)}>
+      <button
+        type="button"
+        className={s.bulguBas}
+        aria-expanded={acik}
+        onClick={() => setAcik((v) => !v)}
+      >
+        <Icon className={s.bulguIkon} size={17} aria-hidden="true" />
+        <span className={s.bulguBaslik}>{f.title}</span>
+        <span className={s.bulguAlan}>{ALAN_ETIKET[f.area] ?? ''}</span>
+        <ChevronDown className={s.bulguOk} size={15} aria-hidden="true" />
+      </button>
+      {acik && <p className={s.bulguDetay}>{f.detail}</p>}
+    </li>
   );
 }
 
