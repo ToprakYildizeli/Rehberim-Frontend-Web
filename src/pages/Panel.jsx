@@ -127,13 +127,15 @@ export default function Panel() {
         <div className={ikiliSatir ? s.duoRow : undefined}>
           {/* ── Bugünkü görüşmeler ── */}
           {prefs.show_upcoming && (
-            <Card>
+            <Card className={ikiliSatir ? s.duoCard : undefined}>
               <CardHeader
                 title="Bugünkü Görüşmeler"
                 actions={<span className={s.countBadge}>{bugunkuGorusmeler.length}</span>}
               />
               {bugunkuGorusmeler.length === 0 ? (
-                <EmptyState icon={<CalendarClock size={20} />} text="Bugün görüşme yok." />
+                <div className={s.duoFill}>
+                  <EmptyState icon={<CalendarClock size={20} />} text="Bugün görüşme yok." />
+                </div>
               ) : (
                 <div className={s.list}>
                   {bugunkuGorusmeler.map((g) => (
@@ -160,7 +162,7 @@ export default function Panel() {
           )}
           {/* ── Karşılaştırma: iki öğrenci, ölçütler alt alta ── */}
           {prefs.show_comparison && (
-            <Card>
+            <Card className={ikiliSatir ? s.duoCard : undefined}>
               <div className={s.cmpHead}>
                 <h2 className={s.cmpTitle}><BarChart3 size={16} /> Karşılaştır</h2>
                 <div className={s.cmpControls}>
@@ -194,7 +196,9 @@ export default function Panel() {
               </div>
 
               {!a || !b ? (
-                <EmptyState icon={<BarChart3 size={20} />} text="Karşılaştırmak için iki öğrenci seçin." />
+                <div className={s.duoFill}>
+                  <EmptyState icon={<BarChart3 size={20} />} text="Karşılaştırmak için iki öğrenci seçin." />
+                </div>
               ) : (
                 <div className={s.cmpBody}>
                   <NetOlcut

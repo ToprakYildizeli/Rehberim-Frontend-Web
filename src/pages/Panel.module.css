@@ -29,14 +29,18 @@
    kocaman bir boşluk kalıyor, net grafiği de ekranın çok altına düşüyordu.
    İkisi artık aynı satırda: solda dar görüşme kutusu, sağda karşılaştırma;
    net grafiği ikisinin altında, tam genişlikte.
-   `align-items: start` — kartlar doğal boylarında kalsın; esnetilse görüşme
-   kutusunun listesi beş satırda kapalı olduğu için altı bomboş uzardı. */
+
+   İki kart AYNI boyda bitiyor (ızgaranın kendi `stretch`i): boyları içeriğe
+   bırakılınca biri ötekinden ~130px uzun kalıyor ve satırın altı tırtıklı
+   görünüyordu. Kısa kalan kutunun boş durumu `.duoFill` ile artan yüksekliğin
+   ortasında duruyor, üste yapışıp altını boş bırakmıyor. */
 .duoRow {
   display: grid;
   grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   gap: var(--space-5);
-  align-items: start;
 }
+.duoCard { display: flex; flex-direction: column; }
+.duoFill { flex: 1; display: grid; place-items: center; }
 @media (max-width: 1100px) {
   /* İki açılır kutulu karşılaştırma başlığı dar sütuna sığmıyor: alt alta. */
   .duoRow { grid-template-columns: 1fr; }
