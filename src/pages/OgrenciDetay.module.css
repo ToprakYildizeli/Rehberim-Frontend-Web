@@ -508,13 +508,62 @@
 }
 
 /* ---------- Konu Takibi ---------- */
-.konuBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+/* İki bölmeli çalışma ekranı (2 Oca 2027): solda kalıcı ders şeridi, sağda
+   seçili dersin konuları. Eskiden ders kartları ızgarası → detay sayfası diye
+   iki adımdı; hoca bir oturumda on derse bakarken her seferinde "Dersler"e
+   dönmek zorundaydı. Şerit kalıcı olunca ders değiştirmek tek tık ve dersler
+   birbiriyle karşılaştırılabilir kalıyor. */
+.konuWrap {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
 }
+.konuRail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: var(--space-4);
+  /* On iki ders ekranı aşabiliyor; şerit kendi içinde kaysın, sayfa aşağı
+     inince konu listesinin yanından kaybolmasın. */
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+}
+.railTools { display: flex; flex-direction: column; gap: var(--space-2); }
+.railGroup { display: flex; flex-direction: column; gap: var(--space-2); }
+.railGroupTitle {
+  font-size: var(--fs-2xs); font-weight: 600; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.04em; margin: 0;
+}
+.railList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.railItem {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  transition: background 0.15s, border-color 0.15s;
+}
+.railItem:hover { background: var(--bg-alt); }
+.railItemOn { background: var(--bg-card); border-color: var(--accent); }
+.railTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.railName {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.railWeak { display: inline-flex; color: var(--danger); flex-shrink: 0; }
+.railAvg { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+
+.konuMain { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+
 .legend { display: flex; align-items: center; gap: var(--space-3); }
 .legendItem { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-muted); }
 .legendDot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
@@ -570,104 +619,60 @@
 }
 .dot:hover { transform: scale(1.15); }
 
-.konuSearch { max-width: 260px; }
-
-/* ---- Konu Takibi: önizleme ---- */
-.weakCallout {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  cursor: pointer;
-  border-left: 3px solid var(--accent);
-  transition: background 0.15s;
-}
-.weakCallout:hover { background: var(--bg-alt); }
-.weakIcon {
-  display: grid; place-items: center;
-  width: 34px; height: 34px; flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--accent-subtle); color: var(--accent);
-}
-.weakLabel { font-size: var(--fs-2xs); color: var(--text-muted); margin: 0; }
-.weakName { font-size: var(--fs-md); font-weight: 600; color: var(--text); margin: 2px 0 0; }
-.weakChevron { margin-left: auto; color: var(--text-muted); flex-shrink: 0; }
-
-.konuSection { display: flex; flex-direction: column; gap: var(--space-3); }
-.subjectGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-3);
-}
-.subjectCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.subjectCard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
-.subjectTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.subjectName { font-size: var(--fs-md); font-weight: 600; color: var(--text); min-width: 0; }
-.subjectAvg { font-size: var(--fs-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
-.subjectMeta { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-muted); }
-
-/* ---- Konu Takibi: detay (editör + yan panel) ---- */
-.konuLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: var(--space-4);
-  align-items: start;
-}
-.konuInfo {
+/* ---- Konu Takibi: seçili dersin özet şeridi ---- */
+/* Eskiden 260px'lik sağ panel vardı; aynı bilgi yatay şeride alındı, konu
+   listesine tam genişlik kaldı. */
+.konuHead {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  position: sticky;
-  top: var(--space-4);
+  gap: var(--space-3);
 }
-.infoSubject { font-size: var(--fs-md); font-weight: 600; color: var(--text); margin: 0 0 var(--space-2); }
-.infoStat { display: flex; align-items: baseline; gap: 6px; margin-bottom: var(--space-2); }
-.infoBig { font-size: var(--fs-6xl); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.infoBigUnit { font-size: var(--fs-xs); color: var(--text-muted); }
-.infoRow {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  padding: 5px 0; border-top: 1px solid var(--border);
+.konuHeadTop {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: var(--space-3);
 }
-.infoRowLabel { font-size: var(--fs-xs); color: var(--text-muted); flex-shrink: 0; }
-.infoRowValue {
-  font-size: var(--fs-xs); font-weight: 600; color: var(--text);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right;
+.konuHeadName { font-size: var(--fs-lg); font-weight: 600; color: var(--text); margin: 0; }
+.konuFacts {
+  display: flex; align-items: baseline; flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--fs-xs); color: var(--text-muted);
 }
-.infoDist { margin-top: var(--space-3); }
-.infoDistLabel {
-  display: block; font-size: var(--fs-2xs); font-weight: 500; color: var(--text-muted);
-  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: var(--space-2);
+.factAvg { font-size: var(--fs-4xl); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.factAvgUnit { margin-left: -12px; }
+.fact { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; }
+.factValue { font-size: var(--fs-sm); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.factLowest { max-width: 260px; }
+.factLowest .factValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Seviye dağılımı tek yatay yığın: her dilim o seviyedeki konu sayısı kadar.
+   Renk eşlemesini üstteki gösterge (legend) veriyor. */
+.distBar {
+  display: flex; height: 8px; gap: 2px;
+  border-radius: var(--radius-pill); overflow: hidden;
+  background: var(--bg-alt);
 }
-.infoDistRow { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 4px; }
-.infoDistNum { width: 12px; font-size: var(--fs-xs); font-weight: 600; flex-shrink: 0; }
-.infoDistTrack { flex: 1; height: 8px; background: var(--bg-alt); border-radius: var(--radius-pill); overflow: hidden; }
-.infoDistFill { height: 100%; border-radius: var(--radius-pill); transition: width 0.3s; }
-.infoDistCount { width: 20px; text-align: right; font-size: var(--fs-xs); color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.distPart { flex-basis: 0; min-width: 3px; transition: flex-grow 0.3s; }
 
 @media (max-width: 860px) {
-  .konuLayout { grid-template-columns: 1fr; }
-  .konuInfo { position: static; }
+  .konuWrap { grid-template-columns: 1fr; }
+  .konuRail { position: static; max-height: none; overflow: visible; }
+  .railList { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .railItem { width: 180px; flex-shrink: 0; border-color: var(--border); }
 }
 
 @media (max-width: 720px) {
   .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .header { align-items: flex-start; }
 }
+
+/* Kitaplar sekmesinin "Ders Kitapları" / "Okuma Kitapları" bölümleri. Adı
+   Konu Takibi'nden kalma (ızgara oradan ödünç alınmıştı); Konu Takibi 2 Oca
+   2027'de ders şeridine geçince tek kullanıcısı burası kaldı. */
+.konuSection { display: flex; flex-direction: column; gap: var(--space-3); }
 
 /* Kitaplar derssel filtreleri */
 .bookFilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }

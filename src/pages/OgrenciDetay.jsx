@@ -1165,6 +1165,11 @@ function MonthBars({ months }) {
 const LEVELS = [1, 2, 3, 4, 5];
 const LEVEL_COLORS = { 1: '#ef4444', 2: '#f97316', 3: '#eab308', 4: '#4ade80', 5: '#16a34a' };
 const LEVEL_LABELS = { 1: 'Çok zayıf', 2: 'Zayıf', 3: 'Orta', 4: 'İyi', 5: 'Çok iyi' };
+/* Hiç dokunulmamış konunun seviyesi. Backend'le AYNI olmak zorunda:
+   `TopicProgress.level`ın varsayılanı (2 Oca 2027'den beri 3, öncesinde 1'di)
+   ve `my_progress.level/percent` oradan türüyor. Ayrışırsa aynı konu rehberde
+   %60, öğrenci uygulamasında %20 dolu görünür. */
+const LEVEL_FLOOR = 3;
 const colorForAvg = (avg) => LEVEL_COLORS[Math.min(5, Math.max(1, Math.round(avg)))];
 
 /** Bir dersin konuları + seviyelerinden özet metrikler üretir. */
@@ -1185,7 +1190,7 @@ function subjectStats(flatTopics, levels) {
   let sum = 0;
   let lowest = null;
   topics.forEach((t) => {
-    const lvl = levels[t.id] ?? 1;   // kayıt yoksa 1
+    const lvl = levels[t.id] ?? LEVEL_FLOOR;   // kayıt yoksa taban (3)
     dist[lvl] += 1;
     sum += lvl;
     if (!lowest || lvl < lowest.lvl) lowest = { name: t.name, lvl };
@@ -1277,8 +1282,9 @@ function KonuTakibiTab({ student }) {
     if (!subjects) return [];
     return subjects
       .map((sub) => ({ sub, stats: subjectStats(topicsBySubject[sub.id] || [], levels) }))
-      .filter((x) => x.stats.n > 0)
-      .sort((a, b) => a.stats.avg - b.stats.avg);   // en geride olan başta
+      .filter((x) => x.stats.n > 0);
+    /* Sıralama burada değil: şerit dersleri sınav sırasında gösteriyor
+       (`subjectOrderIndex`), en geride kalan ders ayrıca işaretleniyor. */
   }, [subjects, topicsBySubject, levels]);
 
   const filtered = useMemo(() => {
@@ -1303,24 +1309,8 @@ function KonuTakibiTab({ student }) {
     return <Card><EmptyState icon={<Target size={22} />} title="Konu yok" text="Bu öğrenci için konu kataloğu bulunamadı." /></Card>;
   }
 
-  // Detay görünümü (bir ders seçili)
-  if (selected != null) {
-    const entry = overview.find((x) => String(x.sub.id) === String(selected));
-    if (entry) {
-      return (
-        <KonuDetay
-          entry={entry}
-          topics={topicsBySubject[selected] || []}
-          levels={levels}
-          saving={saving}
-          onChange={changeLevel}
-          onBack={() => setSelected(null)}
-        />
-      );
-    }
-  }
-
-  // Önizleme: filtre + arama + kategoriye göre gruplu ders kartları
+  /* Ders şeridi: kategoriye göre gruplu, sınav sırasında. Arama ve TYT/AYT
+     filtresi şeridi daraltır, seçili dersi değil. */
   const showFilter = student.isExam;   // sınav öğrencisi → TYT + AYT filtresi
   const byFilter = catFilter === 'all' ? filtered : filtered.filter((e) => e.sub.category === catFilter);
   const grouped = KONU_CAT_ORDER
@@ -1335,176 +1325,177 @@ function KonuTakibiTab({ student }) {
     ? byFilter.reduce((a, b) => (b.stats.avg < a.stats.avg ? b : a))
     : null;
 
+  /* Seçim yoksa (ya da arama seçili dersi şeritten düşürdüyse) **en geride
+     kalan ders** açılır: hoca sayfayı açar açmaz ilgilenmesi gereken yerde
+     olur. Eskiden bunu ayrı bir "En geride kalan ders" kartı söylüyordu;
+     şeritte o ders zaten işaretli olduğu için kart kalktı. */
+  const active = byFilter.find((x) => String(x.sub.id) === String(selected)) || weakest;
+
   return (
-    <div className={s.stack}>
-      <div className={s.konuBar}>
-        {showFilter && (
-          <PillGroup
-            className={s.examFilter}
-            options={EXAM_TYPE_FILTERS}
-            value={catFilter}
-            onChange={setCatFilter}
+    <div className={s.konuWrap}>
+      <aside className={s.konuRail}>
+        <div className={s.railTools}>
+          {showFilter && (
+            <PillGroup
+              className={s.examFilter}
+              options={EXAM_TYPE_FILTERS}
+              value={catFilter}
+              onChange={setCatFilter}
+            />
+          )}
+          <SearchInput
+            placeholder="Ders ara..."
+            aria-label="Ders ara"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
-        )}
-        <SearchInput
-          className={s.konuSearch}
-          placeholder="Ders ara..."
-          aria-label="Ders ara"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <LevelLegend />
-      </div>
+        </div>
 
-      {!query && weakest && (
-        <Card className={s.weakCallout} onClick={() => setSelected(String(weakest.sub.id))}>
-          <span className={s.weakIcon}><Target size={18} /></span>
-          <div>
-            <p className={s.weakLabel}>En geride kalan ders</p>
-            <p className={s.weakName}>
-              {stripExamPrefix(weakest.sub.label)} · ort. {weakest.stats.avg.toFixed(1)} / 5
-            </p>
+        {grouped.map((g) => (
+          <div key={g.cat} className={s.railGroup}>
+            {showFilter && <h3 className={s.railGroupTitle}>{g.label}</h3>}
+            <ul className={s.railList}>
+              {g.items.map(({ sub, stats }) => {
+                const on = active && active.sub.id === sub.id;
+                return (
+                  <li key={sub.id}>
+                    <button
+                      type="button"
+                      className={`${s.railItem} ${on ? s.railItemOn : ''}`}
+                      aria-current={on ? 'true' : undefined}
+                      onClick={() => setSelected(String(sub.id))}
+                    >
+                      <span className={s.railTop}>
+                        <span className={s.railName}>
+                          {weakest && weakest.sub.id === sub.id && (
+                            <span className={s.railWeak} title="En geride kalan ders">
+                              <Target size={13} />
+                            </span>
+                          )}
+                          {stripExamPrefix(sub.label)}
+                        </span>
+                        <span className={s.railAvg} style={{ color: colorForAvg(stats.avg) }}>
+                          {stats.avg.toFixed(1)}
+                        </span>
+                      </span>
+                      {/* Çubuk her derste çizilir: seviyesiz ders kalmadı,
+                          taban 3 olduğu için ortalama her zaman hesaplanıyor. */}
+                      <ProgressBar value={(stats.avg / 5) * 100} color={colorForAvg(stats.avg)} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <ChevronRight size={18} className={s.weakChevron} />
-        </Card>
-      )}
+        ))}
+      </aside>
 
-      {grouped.length === 0 ? (
-        <Card><EmptyState icon={<Target size={22} />} title="Sonuç yok" text="Bu aramayla eşleşen ders yok." /></Card>
-      ) : (
-        grouped.map((g) => (
-          <section key={g.cat} className={s.konuSection}>
-            {showFilter && <h3 className={s.sectionTitle}>{g.label}</h3>}
-            <div className={s.subjectGrid}>
-              {g.items.map(({ sub, stats }) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  className={s.subjectCard}
-                  onClick={() => setSelected(String(sub.id))}
-                >
-                  <div className={s.subjectTop}>
-                    <span className={s.subjectName}>{stripExamPrefix(sub.label)}</span>
-                    <span className={s.subjectAvg} style={{ color: colorForAvg(stats.avg) }}>
-                      {stats.avg.toFixed(1)}
-                    </span>
-                  </div>
-                  <ProgressBar value={(stats.avg / 5) * 100} color={colorForAvg(stats.avg)} />
-                  <div className={s.subjectMeta}>
-                    <span>{stats.n} konu</span>
-                    <span>{stats.done} tamam · {stats.weak} zayıf</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))
-      )}
+      <div className={s.konuMain}>
+        {active ? (
+          <KonuDetay
+            entry={active}
+            topics={topicsBySubject[active.sub.id] || []}
+            levels={levels}
+            saving={saving}
+            onChange={changeLevel}
+          />
+        ) : (
+          <Card><EmptyState icon={<Target size={22} />} title="Sonuç yok" text="Bu aramayla eşleşen ders yok." /></Card>
+        )}
+      </div>
     </div>
   );
 }
 
-/** Tek dersin konu-seviye editörü + yan istatistik paneli. */
-function KonuDetay({ entry, topics, levels, saving, onChange, onBack }) {
+/** Seçili dersin konu-seviye editörü: üstte özet şeridi, altında konu listesi. */
+function KonuDetay({ entry, topics, levels, saving, onChange }) {
   const { sub, stats } = entry;
   return (
-    <div className={s.stack}>
-      <div className={s.konuBar}>
-        <button type="button" className={s.back} onClick={onBack}>
-          <ChevronLeft size={16} /> Dersler
-        </button>
-        <LevelLegend />
-      </div>
+    <>
+      <header className={s.konuHead}>
+        <div className={s.konuHeadTop}>
+          <h3 className={s.konuHeadName}>{sub.label}</h3>
+          <LevelLegend />
+        </div>
 
-      <div className={s.konuLayout}>
-        <Card className={s.konuCard}>
-          <ul className={s.konuList}>
-            {topics.map((t) => {
-              /* Çocuğu olan şemsiye seviyelenmiyor: seviye alt konularda.
-                 Başlık satırı olarak duruyor ki kırılım okunabilsin. */
-              if (t.depth === 0 && (t.children || []).length) {
-                return (
-                  <li key={t.id} className={s.konuGroup}>
-                    <span className={s.konuGroupName}>{t.name}</span>
-                  </li>
-                );
-              }
-              const lvl = levels[t.id] ?? 1;
+        <div className={s.konuFacts}>
+          <span className={s.factAvg} style={{ color: colorForAvg(stats.avg) }}>
+            {stats.avg.toFixed(1)}
+          </span>
+          <span className={s.factAvgUnit}>/ 5 ort.</span>
+          <span className={s.fact}>
+            <span className={s.factValue}>{stats.n}</span> konu
+          </span>
+          <span className={s.fact}>
+            <span className={s.factValue}>{stats.done}</span> tam hâkim
+          </span>
+          <span className={s.fact}>
+            <span className={s.factValue}>{stats.weak}</span> zayıf
+          </span>
+          {stats.lowest && (
+            <span className={`${s.fact} ${s.factLowest}`} title={stats.lowest.name}>
+              En geri: <span className={s.factValue}>{stats.lowest.name}</span>
+            </span>
+          )}
+        </div>
+
+        {/* Seviye dağılımı: dikey liste yerine tek yatay yığın — aynı bilgi,
+            sağ panel kadar yer kaplamadan. Renk eşlemesi üstteki göstergede. */}
+        <div className={s.distBar}>
+          {LEVELS.map((n) => (
+            stats.dist[n] > 0 && (
+              <span
+                key={n}
+                className={s.distPart}
+                style={{ flexGrow: stats.dist[n], background: LEVEL_COLORS[n] }}
+                title={`${n} — ${LEVEL_LABELS[n]}: ${stats.dist[n]} konu`}
+              />
+            )
+          ))}
+        </div>
+      </header>
+
+      <Card className={s.konuCard}>
+        <ul className={s.konuList}>
+          {topics.map((t) => {
+            /* Çocuğu olan şemsiye seviyelenmiyor: seviye alt konularda.
+               Başlık satırı olarak duruyor ki kırılım okunabilsin. */
+            if (t.depth === 0 && (t.children || []).length) {
               return (
-                <li key={t.id} className={`${s.konuRow} ${t.depth ? s.konuChild : ''}`}>
-                  <span className={s.konuName}>{t.name}</span>
-                  <div
-                    className={s.dots}
-                    role="radiogroup"
-                    aria-label={`${t.name} seviyesi`}
-                    data-saving={saving === t.id ? '' : undefined}
-                  >
-                    {LEVELS.map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        role="radio"
-                        aria-checked={lvl === n}
-                        title={`${n} — ${LEVEL_LABELS[n]}`}
-                        className={s.dot}
-                        onClick={() => onChange(t.id, n)}
-                        style={n <= lvl ? { background: LEVEL_COLORS[lvl], borderColor: LEVEL_COLORS[lvl] } : undefined}
-                      />
-                    ))}
-                  </div>
+                <li key={t.id} className={s.konuGroup}>
+                  <span className={s.konuGroupName}>{t.name}</span>
                 </li>
               );
-            })}
-          </ul>
-        </Card>
-
-        <aside className={s.konuInfo}>
-          <h3 className={s.infoSubject}>{sub.label}</h3>
-
-          <div className={s.infoStat}>
-            <span className={s.infoBig} style={{ color: colorForAvg(stats.avg) }}>
-              {stats.avg.toFixed(1)}
-            </span>
-            <span className={s.infoBigUnit}>/ 5 ort. seviye</span>
-          </div>
-
-          <div className={s.infoRow}>
-            <span className={s.infoRowLabel}>Konu sayısı</span>
-            <span className={s.infoRowValue}>{stats.n}</span>
-          </div>
-          <div className={s.infoRow}>
-            <span className={s.infoRowLabel}>Tam hâkim (sv. 5)</span>
-            <span className={s.infoRowValue}>{stats.done}</span>
-          </div>
-          <div className={s.infoRow}>
-            <span className={s.infoRowLabel}>Zayıf (sv. ≤2)</span>
-            <span className={s.infoRowValue}>{stats.weak}</span>
-          </div>
-          {stats.lowest && (
-            <div className={s.infoRow}>
-              <span className={s.infoRowLabel}>En geri konu</span>
-              <span className={s.infoRowValue} title={stats.lowest.name}>{stats.lowest.name}</span>
-            </div>
-          )}
-
-          <div className={s.infoDist}>
-            <span className={s.infoDistLabel}>Seviye dağılımı</span>
-            {LEVELS.map((n) => (
-              <div className={s.infoDistRow} key={n}>
-                <span className={s.infoDistNum} style={{ color: LEVEL_COLORS[n] }}>{n}</span>
-                <div className={s.infoDistTrack}>
-                  <div
-                    className={s.infoDistFill}
-                    style={{ width: `${stats.n ? (stats.dist[n] / stats.n) * 100 : 0}%`, background: LEVEL_COLORS[n] }}
-                  />
+            }
+            const lvl = levels[t.id] ?? LEVEL_FLOOR;
+            return (
+              <li key={t.id} className={`${s.konuRow} ${t.depth ? s.konuChild : ''}`}>
+                <span className={s.konuName}>{t.name}</span>
+                <div
+                  className={s.dots}
+                  role="radiogroup"
+                  aria-label={`${t.name} seviyesi`}
+                  data-saving={saving === t.id ? '' : undefined}
+                >
+                  {LEVELS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={lvl === n}
+                      title={`${n} — ${LEVEL_LABELS[n]}`}
+                      className={s.dot}
+                      onClick={() => onChange(t.id, n)}
+                      style={n <= lvl ? { background: LEVEL_COLORS[lvl], borderColor: LEVEL_COLORS[lvl] } : undefined}
+                    />
+                  ))}
                 </div>
-                <span className={s.infoDistCount}>{stats.dist[n]}</span>
-              </div>
-            ))}
-          </div>
-        </aside>
-      </div>
-    </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    </>
   );
 }
 
