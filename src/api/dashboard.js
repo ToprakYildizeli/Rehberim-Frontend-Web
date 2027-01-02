@@ -70,14 +70,16 @@ export async function getDashboard({ force = false } = {}) {
 
 /** Panoyu besleyen veriyi çeker ve toplar. */
 async function fetchDashboard() {
-  const [students, appts, programsRes, examsRes, meRes, prefs] = await Promise.all([
+  /* `/auth/me/` 2 Oca 2027'de LİSTEDEN ÇIKTI: tek işi net grafiğinin eksenini
+     rehberin katılma gününden başlatmaktı, eksen artık seçili öğrencinin ilk
+     denemesinden başlıyor. Panel bir istek az atıyor. */
+  const [students, appts, programsRes, examsRes, prefs] = await Promise.all([
     listStudents(),
     listAppointments(),
     // `slim=1`: görevler HARİÇ. Panelin görevlere ihtiyacı yok; haftalık saat
     // ve uyum `compliance` içinde özetli.
     api.get('/programs/', { params: { slim: 1 } }),
     api.get('/exams/'),
-    api.get('/auth/me/'),    // net grafiğinin ekseni rehberin katılma gününden başlar
     getPreferences(),        // hangi bölüm görünecek
   ]);
 
@@ -86,7 +88,6 @@ async function fetchDashboard() {
   const today = todayIso();
   const pzt = haftaBasi(today);
   const paz = gunEkle(pzt, 6);
-  const joinedDate = meRes.data?.joined_date || null;
 
   // Öğrenci başına verileri grupla
   const bucket = {};
@@ -230,17 +231,11 @@ async function fetchDashboard() {
     })
     .filter(Boolean);
 
-  const tytSeries = seriesFor('tyt');
-  const aytSeries = seriesFor('ayt');
-  const earliestExam = [...tytSeries, ...aytSeries]
-    .flatMap((se) => se.points.map((p) => p.date))
-    .reduce((a, d) => (a == null || d < a ? d : a), null);
-  const axisStart = [joinedDate, earliestExam].filter(Boolean).sort()[0] || today;
-  const netSeries = {
-    tyt: tytSeries,
-    ayt: aytSeries,
-    range: { start: axisStart, end: today },
-  };
+  /* Eksen aralığı artık BURADA hesaplanmıyor: grafik onu seçili öğrencinin
+     ilk ve son denemesinden kuruyor (2 Oca 2027). Rehberin katıldığı günden
+     bugüne uzanan ortak aralık, denemeleri birkaç haftaya sıkışmış öğrencinin
+     bütün noktalarını kenarda bir yığın yapıyordu. */
+  const netSeries = { tyt: seriesFor('tyt'), ayt: seriesFor('ayt') };
 
   /* Bugünkü görüşmeler — saate göre. Avatar rengi öğrenci listesinden alınır:
      randevu ucu rengi addan üretiyor, oysa renk 1 Ocak 2027'den beri **alanı**

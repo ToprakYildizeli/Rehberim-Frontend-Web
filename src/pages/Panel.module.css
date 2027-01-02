@@ -242,12 +242,16 @@
 }
 .chartCol { min-width: 0; }
 
+/* Ders kırılımı kutusu. Gri `--bg-alt` üstünde gri metinle çok sönük
+   kalıyordu (2 Oca 2027, kullanıcı): kartın içinde ayrı bir blok olduğu
+   anlaşılmıyordu. Artık vurgu renginin açık tonunda — paletle birlikte
+   değişir, sabit renk yok. */
 .detay {
   display: flex; flex-direction: column;
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent-badge);
   border-radius: var(--radius-lg);
   padding: var(--space-3);
-  background: var(--bg-alt);
+  background: var(--accent-subtle);
 }
 .detayUst {
   display: flex; align-items: center; gap: 8px;
@@ -275,13 +279,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
+  color: var(--accent-text);
+  border-bottom: 1px solid var(--accent-badge);
   padding-bottom: 6px;
 }
 .detayToplam {
   font-weight: 700;
-  border-bottom: 1px solid var(--border);
+  color: var(--accent-text);
+  border-bottom: 1px solid var(--accent-badge);
   margin-bottom: 2px;
 }
 .detayDers { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
@@ -293,6 +298,14 @@
 }
 .grid { stroke: var(--border); stroke-width: 1; }
 .axisTxt { fill: var(--text-muted); font-size: var(--fs-sm); font-weight: 500; }
+
+/* Nokta üstüne gelince çıkan deneme baloncuğu. SVG'nin içinde çizildiği için
+   stiller `fill`/`stroke` üzerinden veriliyor, `color`/`background` değil. */
+.tipLine { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.5; }
+.tipBox { fill: var(--bg-card); stroke: var(--accent); stroke-width: 1; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.15)); }
+.tipAd { fill: var(--text); font-size: var(--fs-md); font-weight: 700; }
+.tipMeta { fill: var(--text-muted); font-size: var(--fs-sm); }
+.tipNet { fill: var(--accent-text); font-size: var(--fs-sm); font-weight: 700; }
 
 @media (max-width: 1000px) {
   .kpiRow { grid-template-columns: repeat(2, 1fr); }

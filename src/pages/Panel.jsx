@@ -30,9 +30,6 @@ const NET_TYPES = [
 const MONTH_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
   'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
-const pad2 = (n) => String(n).padStart(2, '0');
-const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-
 /** `2026-09-08` → `8 Eyl` */
 function trDate(iso) {
   const [, m, d] = iso.split('-').map(Number);
@@ -263,7 +260,7 @@ export default function Panel() {
             ? (
               <div className={s.chartWrap}>
                 <div className={s.chartCol}>
-                  <NetChart series={secili} range={netSeries.range} />
+                  <NetChart series={secili} type={netType} />
                 </div>
                 <DersAyrinti
                   student={ogrenciler.find((x) => x.id === secili.id)}
@@ -462,27 +459,57 @@ function monthTicks(startIso, endIso) {
   return ticks;
 }
 
+/** Uzun deneme adını baloncuğa sığacak kadar kısaltır. */
+const kisalt = (metin, n = 22) => (metin.length > n ? `${metin.slice(0, n - 1)}…` : metin);
+
 /** Tek öğrencinin net grafiği (SVG, tek eksen).
  *
- *  Yatay eksen **tarih**tir, deneme sırası değil: aralar gerçek zaman kadar.
+ *  **Dikey eksen 0'dan sınavın tam netine** (1. aşama 120, 2. aşama 80).
+ *  Eskiden eksen verinin kendi en küçüğü/en büyüğüne göre kuruluyordu: 52 ile
+ *  58 arasında gezinen bir öğrencinin grafiği dağ silsilesine dönüyor, iki
+ *  öğrenci aynı ölçekte okunamıyordu (2 Oca 2027, kullanıcı isteği).
+ *
+ *  **Yatay eksen seçili öğrencinin İLK denemesinden SON denemesine.** Eskiden
+ *  rehberin katıldığı günden bugüne uzanıyordu; denemeleri üç haftaya sıkışmış
+ *  öğrencinin bütün noktaları kenarda bir yığın oluyordu. Aralar yine gerçek
+ *  zaman kadar — sıra değil, tarih.
+ *
  *  Büyük viewBox + non-scaling-stroke → çizgi ve nokta ekranda ince ve net kalır. */
-function NetChart({ series, range }) {
+function NetChart({ series, type }) {
+  const [hover, setHover] = useState(null);
   const W = 760; const H = 300; const padL = 42; const padR = 20; const padT = 18; const padB = 38;
 
-  const x0 = dayNum(range.start);
-  const x1 = Math.max(dayNum(range.end), x0 + 1);
-  const nets = series.points.map((p) => p.net);
-  const lo = Math.min(...nets); const hi = Math.max(...nets);
-  const min = Math.floor(lo - (hi - lo || 4) * 0.15);
-  const max = Math.ceil(hi + (hi - lo || 4) * 0.15);
-  const xs = (iso) => padL + ((dayNum(iso) - x0) / (x1 - x0)) * (W - padL - padR);
-  const ys = (v) => padT + (1 - (v - min) / ((max - min) || 1)) * (H - padT - padB);
-  const grids = [min, Math.round((min + max) / 2), max];
-  const ticks = monthTicks(range.start, range.end);
-  const bugun = todayIso();
-  const line = series.points
+  const pts = series.points;
+  const ilk = pts[0].date;
+  const son = pts[pts.length - 1].date;
+  const x0 = dayNum(ilk);
+  const gun = dayNum(son) - x0;
+  /* Tek deneme ya da hepsi aynı gün: ölçek kurulamaz, nokta ortaya konur. */
+  const xs = (iso) => (gun <= 0
+    ? padL + (W - padL - padR) / 2
+    : padL + ((dayNum(iso) - x0) / gun) * (W - padL - padR));
+
+  const max = NET_MAX[type] || 120;
+  const ys = (v) => padT + (1 - v / max) * (H - padT - padB);
+  const grids = [0, max / 4, max / 2, (max * 3) / 4, max];
+
+  /* Ay başları ancak aralık birkaç aya yayılınca okunur; kısa aralıkta eksen
+     bomboş kalırdı, o yüzden denemelerin kendi tarihleri yazılıyor. */
+  const ticks = gun >= 55
+    ? monthTicks(ilk, son)
+    : [...new Set([ilk, son])].map((iso) => ({ iso, label: trDate(iso) }));
+  /* Kenardaki etiket ortalanırsa grafiğin dışına taşıyor. */
+  const tickAnchor = (x) => {
+    if (x < padL + 24) return 'start';
+    if (x > W - padR - 24) return 'end';
+    return 'middle';
+  };
+
+  const line = pts
     .map((p, i) => `${i ? 'L' : 'M'}${xs(p.date).toFixed(1)},${ys(p.net).toFixed(1)}`)
     .join(' ');
+
+  const secik = hover == null ? null : pts[hover];
 
   return (
     <svg
@@ -490,7 +517,8 @@ function NetChart({ series, range }) {
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="xMinYMid meet"
       role="img"
-      aria-label={`${series.name} net grafiği, ${series.points.length} deneme`}
+      aria-label={`${series.name} net grafiği, ${pts.length} deneme`}
+      onMouseLeave={() => setHover(null)}
     >
       {grids.map((g) => (
         <g key={g}>
@@ -499,8 +527,24 @@ function NetChart({ series, range }) {
         </g>
       ))}
       {ticks.map((t) => (
-        <text key={t.iso} x={xs(t.iso)} y={H - 12} className={s.axisTxt} textAnchor="middle">{t.label}</text>
+        <text
+          key={t.iso}
+          x={xs(t.iso)}
+          y={H - 12}
+          className={s.axisTxt}
+          textAnchor={tickAnchor(xs(t.iso))}
+        >
+          {t.label}
+        </text>
       ))}
+
+      {secik && (
+        <line
+          x1={xs(secik.date)} y1={padT} x2={xs(secik.date)} y2={H - padB}
+          className={s.tipLine} vectorEffect="non-scaling-stroke"
+        />
+      )}
+
       <path
         d={line}
         fill="none"
@@ -510,16 +554,56 @@ function NetChart({ series, range }) {
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
-      {series.points.map((p) => (
-        <circle
-          key={`${p.date}-${p.label}`}
-          cx={xs(p.date)} cy={ys(p.net)} r="3.5"
-          fill="var(--bg-card)" stroke="var(--accent)" strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        >
-          <title>{p.label || 'Deneme'} ({trDate(p.date)}{p.date === bugun ? ', bugün' : ''}): {p.net} net</title>
-        </circle>
+
+      {pts.map((p, i) => (
+        <g key={`${p.date}-${p.label}-${i}`}>
+          <circle
+            cx={xs(p.date)} cy={ys(p.net)} r={hover === i ? 5.5 : 3.5}
+            fill={hover === i ? 'var(--accent)' : 'var(--bg-card)'}
+            stroke="var(--accent)" strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+          {/* Görünmez geniş hedef: 3,5 yarıçaplı noktayı fareyle yakalamak zor. */}
+          <circle
+            cx={xs(p.date)} cy={ys(p.net)} r="14"
+            fill="transparent"
+            onMouseEnter={() => setHover(i)}
+          />
+        </g>
       ))}
+
+      {secik && (
+        <NetTip
+          p={secik} sira={hover + 1} toplam={pts.length}
+          x={xs(secik.date)} y={ys(secik.net)}
+          W={W} padL={padL} padR={padR} padT={padT}
+        />
+      )}
     </svg>
+  );
+}
+
+/** Nokta üstüne gelince o denemenin ayrıntısı.
+ *
+ *  SVG'nin İÇİNDE çiziliyor: grafik en-boy oranını koruyarak ölçeklendiği için
+ *  üstüne konan bir HTML katman noktanın üstüne denk gelmezdi. */
+function NetTip({ p, sira, toplam, x, y, W, padL, padR, padT }) {
+  const bw = 168; const bh = 58;
+  const bx = Math.min(Math.max(x - bw / 2, padL), W - padR - bw);
+  /* Nokta tavana yakınsa baloncuk altına geçer, yoksa grafikten taşardı. */
+  const by = y - bh - 14 >= padT ? y - bh - 14 : y + 14;
+  return (
+    <g pointerEvents="none">
+      <rect x={bx} y={by} width={bw} height={bh} rx="8" className={s.tipBox} />
+      <text x={bx + 10} y={by + 21} className={s.tipAd}>
+        {kisalt(p.label || `${sira}. deneme`)}
+      </text>
+      <text x={bx + 10} y={by + 42} className={s.tipMeta}>
+        {trDate(p.date)} · {sira}/{toplam}
+      </text>
+      <text x={bx + bw - 10} y={by + 42} className={s.tipNet} textAnchor="end">
+        {nf(p.net)} net
+      </text>
+    </g>
   );
 }
