@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, ChevronDown, BookOpen, ClipboardList, CalendarDays, Target, Check,
   ArrowUpDown, ShieldCheck, Lock, Trophy, CircleDashed,
+  AlertTriangle, AlertCircle, CheckCircle2, Info,
 } from 'lucide-react';
 import {
   Card, Avatar, Badge, Button, Select, PillGroup, EmptyState, Spinner, ProgressBar, SearchInput,
@@ -18,6 +19,7 @@ import {
 import { listSubjects, listTopics, blockLabel, flattenTopics } from '../api/catalog';
 import { getTopicLevels, setTopicLevel } from '../api/topicProgress';
 import { getStudentAchievements } from '../api/achievements';
+import { getStudentAnalysis, ALAN_ETIKET } from '../api/analysis';
 import s from './OgrenciDetay.module.css';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
@@ -51,6 +53,7 @@ const fmtDate = (iso) => {
    yerine adından yerini bilmek için. Sayfa ilk sekmede, Başarımlar'da
    açılıyor (aynı gün, kullanıcı isteği); eskiden Kitaplar'da açılıyordu. */
 const TABS = [
+  { value: 'analiz', label: 'Analiz' },
   { value: 'basarimlar', label: 'Başarımlar', tour: 'sekme-basarimlar' },
   { value: 'denemeler', label: 'Denemeler' },
   { value: 'program', label: 'Ders Programı' },
@@ -64,7 +67,10 @@ export default function OgrenciDetay() {
   const [student, setStudent] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState(TABS[0].value);
+  /* Açılış sekmesi `TABS[0]` DEĞİL: alfabetik sıraya Analiz eklenince ilk sıra
+     değişti, ama sayfanın Başarımlar'da açılması kullanıcının ayrı kararı
+     (2 Oca 2027) — sıralama kararıyla birlikte kaymasın. */
+  const [tab, setTab] = useState('basarimlar');
 
   useEffect(() => {
     let alive = true;
@@ -125,6 +131,7 @@ export default function OgrenciDetay() {
       {/* Sekme içeriği tek bir sarmalda: tanıtım turu açık sekmenin içeriğini
           bütün olarak vurgulayabilsin. Sarmalın kendi stili yok. */}
       <div data-tour="ogrenci-icerik">
+        {tab === 'analiz' && <AnalizTab student={student} onGoTab={setTab} />}
         {tab === 'kitaplar' && <KitaplarTab studentId={student.id} />}
         {tab === 'denemeler' && <DenemelerTab studentId={student.id} />}
         {tab === 'program' && <ProgramTab studentId={student.id} />}
@@ -154,6 +161,113 @@ function TabState({ loading, failed, onRetry, empty, emptyProps, children }) {
   if (loading) return <div className={s.center}><Spinner size={22} /></div>;
   if (empty) return <Card><EmptyState {...emptyProps} /></Card>;
   return children;
+}
+
+/* ---------------- Analiz (kural motoru) ---------------- */
+
+/* Bulgular sunucudan **sıralı** geliyor (kritik → dikkat → iyi → bilgi) ve
+   cümleleri de orada kuruluyor; burada yalnız düzey → ikon/renk eşlemesi var.
+   Yeniden sıralanmıyor: öncelik iki yerde yazılsaydı ikisi ayrışırdı.
+
+   Satıra tıklamak bulgunun çıktığı sekmeye götürüyor — rehberin bir sonraki
+   hareketi hep "ayrıntısına bakayım" oluyor, sekmeyi elle aramasın. */
+const BULGU_IKON = { kritik: AlertTriangle, dikkat: AlertCircle, iyi: CheckCircle2, bilgi: Info };
+
+function AnalizTab({ student, onGoTab }) {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    setFailed(false);
+    getStudentAnalysis(student.id)
+      .then((d) => alive && setData(d))
+      .catch(() => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [student.id, version]);
+
+  if (failed) {
+    return <LoadError title="Analiz yüklenemedi" onRetry={() => setVersion((v) => v + 1)} />;
+  }
+  if (!data) return <Card><div className={s.center}><Spinner /></div></Card>;
+
+  const { summary: o, findings, dataGaps } = data;
+  const duzeyClass = {
+    kritik: s.bulguKritik, dikkat: s.bulguDikkat, iyi: s.bulguIyi, bilgi: s.bulguBilgi,
+  };
+
+  return (
+    <Card>
+      <div className={s.statRow}>
+        <Stat
+          label="Deneme"
+          value={o.examCount}
+          hint={o.lastExamDate ? `son: ${fmtDate(o.lastExamDate)}` : 'girilmemiş'}
+        />
+        <Stat
+          label="Dört haftalık uyum"
+          value={o.compliance4w != null ? `%${o.compliance4w}` : '—'}
+          hint={`${o.weekCount} bitmiş hafta`}
+          warn={o.compliance4w != null && o.compliance4w < 70}
+        />
+        <Stat
+          label="Haftalık çalışma"
+          value={`${String(o.weeklyHours4w).replace('.', ',')} sa`}
+          hint="son dört haftada gerçekleşen"
+        />
+        <Stat
+          label="Konu seviyesi"
+          value={o.topicLevelAvg != null ? String(o.topicLevelAvg).replace('.', ',') : '—'}
+          hint={`${o.weakTopics}/${o.topicCount} konu zayıf`}
+        />
+        {o.pendingApproval > 0 && (
+          <Stat label="Onay bekleyen görev" value={o.pendingApproval} warn />
+        )}
+      </div>
+
+      {findings.length === 0 ? (
+        <EmptyState
+          icon={<CircleDashed size={22} />}
+          title="Bulgu yok"
+          text="Deneme, program ve konu verisi biriktikçe bulgular burada görünür."
+        />
+      ) : (
+        <ul className={s.bulguList}>
+          {findings.map((f) => {
+            const Icon = BULGU_IKON[f.level] ?? Info;
+            const govde = (
+              <>
+                <Icon className={s.bulguIkon} size={17} aria-hidden="true" />
+                <span className={s.bulguBaslik}>{f.title}</span>
+                <span className={s.bulguAlan}>{ALAN_ETIKET[f.area] ?? ''}</span>
+                <span className={s.bulguDetay}>{f.detail}</span>
+              </>
+            );
+            return (
+              <li key={f.key} className={cx(s.bulgu, duzeyClass[f.level])}>
+                {f.tab ? (
+                  <button type="button" className={s.bulguTus} onClick={() => onGoTab(f.tab)}>
+                    {govde}
+                    <ChevronRight className={s.bulguOk} size={15} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <div className={s.bulguTus}>{govde}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {dataGaps.length > 0 && (
+        <ul className={s.eksikList}>
+          {dataGaps.map((g) => <li key={g}>{g}</li>)}
+        </ul>
+      )}
+    </Card>
+  );
 }
 
 /* ---------------- Kitaplar ---------------- */

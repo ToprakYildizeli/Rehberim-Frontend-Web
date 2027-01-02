@@ -78,12 +78,13 @@ export function turAdimlari(ogrenciId) {
       ekran: 'Öğrenci detayı',
       baslik: 'Bir öğrencinin içi',
       satirlar: [
-        'Bir öğrenciye tıkladığında açılan sayfa beş sekme taşır: Başarımlar, Denemeler, Ders Programı, Kitaplar ve Konu Takibi. Sayfa ilki olan Başarımlar’da açılıyor.',
+        'Bir öğrenciye tıkladığında açılan sayfa altı sekme taşır: Analiz, Başarımlar, Denemeler, Ders Programı, Kitaplar ve Konu Takibi. Sayfa Başarımlar’da açılıyor.',
+        'Analiz sekmesi denemeleri, programı, konu takibini ve hedefleri birlikte okuyup bulgu çıkarır — aciliyete göre sıralı satırlar, en üstte acil olan. Bir satıra tıklamak ayrıntısının durduğu sekmeye götürür.',
         'Üstteki kutular kazanılan başarım sayısını, en iyi TYT ve AYT netini ve konu tamamlama yüzdesini verir; altında kazanılanlar ve bekleyenler ayrı listelenir.',
         'Başarım eşikleri sana ait, ortak bir katalog yok — Ayarlar → Tercihler’den düzenlersin. Kazanım saklanmaz, her bakışta yeniden hesaplanır.',
       ],
       satirlarOgrencisiz: [
-        'Öğrenci eklendiğinde kartına tıkladığın sayfa beş sekme taşır: Başarımlar, Denemeler (net girilmez, doğru − yanlış/4 ile hesaplanır), Ders Programı (haftalar ve onay), Kitaplar (öğrencinin kendi uygulamasından kurduğu kitaplar) ve Konu Takibi (her konuya 1–5 arası seviye; seviye girilmemiş konu 3 sayılır).',
+        'Öğrenci eklendiğinde kartına tıkladığın sayfa altı sekme taşır: Analiz (deneme, program ve konu verisinden çıkan bulgular), Başarımlar, Denemeler (net girilmez, doğru − yanlış/4 ile hesaplanır), Ders Programı (haftalar ve onay), Kitaplar (öğrencinin kendi uygulamasından kurduğu kitaplar) ve Konu Takibi (her konuya 1–5 arası seviye; seviye girilmemiş konu 3 sayılır).',
         'Başarım eşikleri sana ait, ortak bir katalog yok — Ayarlar → Tercihler’den düzenlersin.',
       ],
       yol: detay,
