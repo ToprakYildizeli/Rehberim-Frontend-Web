@@ -70,12 +70,30 @@
 .kpiHint { font-size: var(--fs-2xs); color: var(--text-muted); opacity: 0.8; }
 
 /* ============ Bugünkü görüşmeler ============ */
-.list { display: flex; flex-direction: column; gap: 2px; }
+/* Bugünkü görüşmeler listesi. **Beş satırdan sonra kendi içinde kayar**
+   (2 Oca 2027, kullanıcı isteği): yoğun bir günde yedi-sekiz görüşme panelin
+   geri kalanını (net grafiği, öğrenci listesi) ekranın çok altına itiyordu.
+   Kaç görüşme olduğunu başlıktaki sayı rozeti söylüyor.
+
+   `--satir` satırın SABİT yüksekliği; "beş satır" hesabı ancak böyle tutar.
+   55px = 8+8 dolgu + 39px gövde (20px ad + 3px boşluk + 16px alt satır).
+   Satır içindeki yazıların `line-height`i de bu yüzden sabit — tarayıcının
+   varsayılanına bırakılsaydı yazı tipine göre oynar, hesap kayardı. */
+.list {
+  --satir: 55px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(5 * var(--satir) + 4 * 2px);
+  overflow-y: auto;
+}
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
+  height: var(--satir);
+  flex-shrink: 0;   /* kayan listede satırlar sıkışmasın */
   text-align: left;
   background: transparent;
   border: none;
@@ -89,15 +107,15 @@
 .timeChip {
   min-width: 56px; flex-shrink: 0; text-align: center;
   background: var(--bg-alt); border-radius: var(--radius-md); padding: 6px 8px;
-  font-size: var(--fs-sm); font-weight: 700; color: var(--text);
+  font-size: var(--fs-sm); line-height: 16px; font-weight: 700; color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .rowName {
-  font-size: var(--fs-md); font-weight: 600; color: var(--text);
+  font-size: var(--fs-md); line-height: 20px; font-weight: 600; color: var(--text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.rowSub { font-size: var(--fs-xs); color: var(--text-muted); }
+.rowSub { font-size: var(--fs-xs); line-height: 16px; color: var(--text-muted); }
 .rowChevron { color: var(--text-muted); flex-shrink: 0; }
 
 /* ============ Kart başlığı + denetimler ============ */
