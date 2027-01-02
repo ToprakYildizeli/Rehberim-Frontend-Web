@@ -47,12 +47,15 @@ const fmtDate = (iso) => {
 /* `tour`: tanıtım turunun sekmeyi bulup tıklaması için (bkz. components/tour).
    Görünür bir etkisi yok, yalnız hap `data-tour` niteliği taşır. Yalnız turun
    uğradığı sekmede var; tur yeni bir sekmeye uğrayacaksa oraya da eklenir. */
+/* Sekmeler alfabetik (2 Oca 2027, kullanıcı isteği) — bir sekmeyi aramak
+   yerine adından yerini bilmek için. Sayfa yine Kitaplar'da açılıyor; açılış
+   sekmesi sıradan bağımsız. */
 const TABS = [
-  { value: 'kitaplar', label: 'Kitaplar' },
+  { value: 'basarimlar', label: 'Başarımlar', tour: 'sekme-basarimlar' },
   { value: 'denemeler', label: 'Denemeler' },
   { value: 'program', label: 'Ders Programı' },
+  { value: 'kitaplar', label: 'Kitaplar' },
   { value: 'konular', label: 'Konu Takibi' },
-  { value: 'basarimlar', label: 'Başarımlar', tour: 'sekme-basarimlar' },
 ];
 
 export default function OgrenciDetay() {
