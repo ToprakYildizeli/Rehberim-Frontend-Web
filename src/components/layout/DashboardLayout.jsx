@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Users, Calendar, CalendarDays, ShieldCheck, Settings,
+  LayoutDashboard, Users, ClipboardCheck, Calendar, CalendarDays, ShieldCheck, Settings,
   PanelLeftClose, PanelLeftOpen, Menu, Moon, Sun, LogOut, Compass,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +17,7 @@ import s from './layout.module.css';
 const NAV = [
   { to: '/panel', label: 'Panel', icon: LayoutDashboard },
   { to: '/ogrenciler', label: 'Öğrenciler', icon: Users },
+  { to: '/analiz', label: 'Karne', icon: ClipboardCheck },
   { to: '/takvim', label: 'Takvim', icon: Calendar },
   { to: '/ders-programi', label: 'Ders Programı', icon: CalendarDays },
   { to: '/onaylar', label: 'Onaylar', icon: ShieldCheck },

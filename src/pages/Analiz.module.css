@@ -1,0 +1,197 @@
+/* Karne sayfası. Düzen kâğıda da çıkacak şekilde kuruldu: kutular tek sütun,
+   tablo tam genişlik, yatay kaydırma yalnız dar ekranda. */
+.page { display: flex; flex-direction: column; gap: var(--space-4); }
+.center { display: flex; justify-content: center; padding: var(--space-7) 0; }
+
+.bar { display: flex; gap: var(--space-3); align-items: center; }
+.picker { width: 260px; flex: 0 0 260px; }
+
+.karne { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* ---------- Künye ---------- */
+.head { display: flex; align-items: center; gap: var(--space-3); }
+.kimlik { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ad { margin: 0; font-size: var(--fs-2xl); font-weight: 700; color: var(--text); }
+.meta { font-size: var(--fs-sm); color: var(--text-secondary); }
+
+/* Genel derece künyenin sağında: karne kapağındaki not gibi. */
+.genelDerece {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid currentColor;
+}
+.genelPuan { font-size: var(--fs-4xl); font-weight: 700; line-height: 1; }
+.genelAd { font-size: var(--fs-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ---------- Model yorumu ---------- */
+/* Paragrafın makine yazımı olduğu sol kenardaki mor şeritle belli oluyor;
+   rehber hangi cümlenin hesaplanmış hangisinin yazılmış olduğunu ayırabilsin. */
+.yorum { border-left: 3px solid var(--violet); }
+.yorumMetin {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* ---------- Özet kutuları ---------- */
+.statRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-alt);
+}
+.statWarn { border-color: var(--warning); }
+.statLabel { font-size: var(--fs-2xs); font-weight: 500; color: var(--text-muted); }
+.statValue { font-size: var(--fs-4xl); font-weight: 700; color: var(--text); line-height: 1.1; }
+.statHint { font-size: var(--fs-2xs); color: var(--text-muted); }
+
+.baslik {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 var(--space-3);
+}
+
+/* ---------- Ders tablosu ---------- */
+.tabloSar { overflow-x: auto; }
+.tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.tablo th {
+  text-align: right;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding: 0 var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.thAd { text-align: left; }
+.thDerece { text-align: center; }
+.tablo td {
+  text-align: right;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+.tablo tbody tr:last-child td { border-bottom: 0; }
+.tdAd { text-align: left; font-weight: 600; width: 100%; }
+.tdDerece { text-align: center; }
+.soru { color: var(--text-muted); font-weight: 400; }
+
+.bolumRozet {
+  margin-left: var(--space-2);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-alt);
+  font-size: var(--fs-3xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Değişim oku: ortalamanın yanında küçük, rengi yönü söylüyor ama ok da
+   var — renk tek başına anlam taşımıyor. */
+.delta { margin-left: 6px; font-size: var(--fs-2xs); font-weight: 600; }
+.deltaArti { color: var(--success-text); }
+.deltaEksi { color: var(--danger-text); }
+.zayifKonu { margin-left: 6px; font-size: var(--fs-2xs); color: var(--warning-text); }
+
+.ayirac td {
+  padding-top: var(--space-4);
+  text-align: left;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.satirDisi .tdAd { font-weight: 500; color: var(--text-secondary); }
+
+/* ---------- Derece rozeti ---------- */
+.derece {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dereceCokIyi { background: var(--success-bg); color: var(--success-text); }
+.dereceIyi { background: var(--accent-badge); color: var(--accent-text); }
+.dereceOrta { background: var(--bg-alt); color: var(--text-secondary); }
+.dereceZayif { background: var(--warning-bg); color: var(--warning-text); }
+.dereceCokZayif { background: var(--danger-bg); color: var(--danger-text); }
+
+/* ---------- Bulgular ----------
+   Düzey üç yerden birden okunuyor: sol kenar rengi, ikon ve ikonun rengi.
+   Renk tek başına taşımıyor — ikon olmadan kritik ile dikkat ayrımı renk körü
+   bir rehbere görünmezdi. */
+.bulguList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.bulgu {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "ikon baslik alan"
+    ".    detay  detay";
+  align-items: center;
+  gap: 2px var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+}
+.bulgu_kritik { border-left-color: var(--danger); }
+.bulgu_dikkat { border-left-color: var(--warning); }
+.bulgu_iyi { border-left-color: var(--success); }
+.bulgu_bilgi { border-left-color: var(--border-input); }
+.bulgu_kritik .bulguIkon { color: var(--danger); }
+.bulgu_dikkat .bulguIkon { color: var(--warning); }
+.bulgu_iyi .bulguIkon { color: var(--success); }
+.bulgu_bilgi .bulguIkon { color: var(--text-muted); }
+
+.bulguIkon { grid-area: ikon; }
+.bulguBaslik { grid-area: baslik; font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.bulguAlan {
+  grid-area: alan;
+  font-size: var(--fs-3xs);
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bulguDetay { grid-area: detay; font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.45; }
+
+/* Bulgu üretilemeyen yerler: uyarı değil, eksik veri bildirimi. */
+.eksikList {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .picker { width: auto; flex: 1 1 auto; }
+  .genelDerece { margin-left: 0; }
+  .head { flex-wrap: wrap; }
+}

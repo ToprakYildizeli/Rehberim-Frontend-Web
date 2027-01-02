@@ -13,6 +13,7 @@ import HesapSilme from './pages/HesapSilme';
 import Gizlilik from './pages/Gizlilik';
 import Panel from './pages/Panel';
 import Ogrenciler from './pages/Ogrenciler';
+import Analiz from './pages/Analiz';
 import OgrenciDetay from './pages/OgrenciDetay';
 import Takvim from './pages/Takvim';
 import DersProgrami from './pages/DersProgrami';
@@ -98,6 +99,7 @@ export default function App() {
               >
                 <Route path="/panel" element={<Panel />} />
                 <Route path="/ogrenciler" element={<Ogrenciler />} />
+                <Route path="/analiz" element={<Analiz />} />
                 <Route path="/ogrenciler/:id" element={<OgrenciDetay />} />
                 <Route path="/takvim" element={<Takvim />} />
                 <Route path="/ders-programi" element={<DersProgrami />} />

@@ -36,8 +36,8 @@ export function turAdimlari(ogrenciId) {
       ekran: 'Tanıtım turu',
       baslik: 'Rehberim’e hoş geldin',
       satirlar: [
-        'Kısa bir tur: altı ekranı sırayla gezip her birinin ne işe yaradığını gösterir.',
-        'Soldaki menü uygulamanın tamamı — Panel, Öğrenciler, Takvim, Ders Programı, Onaylar ve Ayarlar. İleri ve Geri ile ilerle; turu istediğin an kapatıp sağ üstteki avatardan yeniden başlatabilirsin.',
+        'Kısa bir tur: yedi ekranı sırayla gezip her birinin ne işe yaradığını gösterir.',
+        'Soldaki menü uygulamanın tamamı — Panel, Öğrenciler, Karne, Takvim, Ders Programı, Onaylar ve Ayarlar. İleri ve Geri ile ilerle; turu istediğin an kapatıp sağ üstteki avatardan yeniden başlatabilirsin.',
       ],
       yol: '/panel',
       hedef: '[data-tour="menu"]',
@@ -78,18 +78,34 @@ export function turAdimlari(ogrenciId) {
       ekran: 'Öğrenci detayı',
       baslik: 'Bir öğrencinin içi',
       satirlar: [
-        'Bir öğrenciye tıkladığında açılan sayfa altı sekme taşır: Analiz, Başarımlar, Denemeler, Ders Programı, Kitaplar ve Konu Takibi. Sayfa Başarımlar’da açılıyor.',
-        'Analiz sekmesi denemeleri, programı, konu takibini ve hedefleri birlikte okuyup bulgu çıkarır — aciliyete göre sıralı satırlar, en üstte acil olan. Bir satıra tıklamak ayrıntısının durduğu sekmeye götürür.',
+        'Bir öğrenciye tıkladığında açılan sayfa beş sekme taşır: Başarımlar, Denemeler, Ders Programı, Kitaplar ve Konu Takibi. Sayfa ilki olan Başarımlar’da açılıyor.',
         'Üstteki kutular kazanılan başarım sayısını, en iyi TYT ve AYT netini ve konu tamamlama yüzdesini verir; altında kazanılanlar ve bekleyenler ayrı listelenir.',
         'Başarım eşikleri sana ait, ortak bir katalog yok — Ayarlar → Tercihler’den düzenlersin. Kazanım saklanmaz, her bakışta yeniden hesaplanır.',
       ],
       satirlarOgrencisiz: [
-        'Öğrenci eklendiğinde kartına tıkladığın sayfa altı sekme taşır: Analiz (deneme, program ve konu verisinden çıkan bulgular), Başarımlar, Denemeler (net girilmez, doğru − yanlış/4 ile hesaplanır), Ders Programı (haftalar ve onay), Kitaplar (öğrencinin kendi uygulamasından kurduğu kitaplar) ve Konu Takibi (her konuya 1–5 arası seviye; seviye girilmemiş konu 3 sayılır).',
+        'Öğrenci eklendiğinde kartına tıkladığın sayfa beş sekme taşır: Başarımlar, Denemeler (net girilmez, doğru − yanlış/4 ile hesaplanır), Ders Programı (haftalar ve onay), Kitaplar (öğrencinin kendi uygulamasından kurduğu kitaplar) ve Konu Takibi (her konuya 1–5 arası seviye; seviye girilmemiş konu 3 sayılır).',
         'Başarım eşikleri sana ait, ortak bir katalog yok — Ayarlar → Tercihler’den düzenlersin.',
       ],
       yol: detay,
       tikla: '[data-tour="sekme-basarimlar"]',
       hedef: '[data-tour="ogrenci-icerik"]',
+      ogrenciGerekir: true,
+    },
+
+    {
+      ekran: 'Karne',
+      baslik: 'Tek sayfada nerede duruyor',
+      satirlar: [
+        'Karne, öğrencinin denemelerini, programını, konu takibini ve hedeflerini birlikte okuyup tek sayfaya indirir: üstte dönem özeti, altında ders ders satırlar — son net, ortalama, net oranı, konu seviyesi, son ayın çalışma süresi ve bunlardan çıkan derece.',
+        'Altındaki bulgular aciliyete göre sıralı. Asıl işi gören kural iki kaynağı birden okuyanlar: bir derste hem çalışma hem net düştüyse, ya da çalışma arttığı hâlde net düştüyse bunu ayrıca söyler.',
+        'Öğrencinin alanına düşmeyen dersler ayrı başlıkta durur ve uyarı üretmez — sayısal öğrencinin edebiyat neti düşük diye uyarı çıkmaz. Üstteki seçiciden öğrenci değiştirilir, Yazdır ile karne kâğıda çıkar.',
+      ],
+      satirlarOgrencisiz: [
+        'Karne, bir öğrencinin denemelerini, programını, konu takibini ve hedeflerini tek sayfada toplar: ders ders net, konu seviyesi, son ayın çalışma süresi ve bunlardan çıkan derece, altında da aciliyete göre sıralı bulgular.',
+        'Öğrencin olduğunda üstteki seçiciden kimin karnesine bakacağını seçersin.',
+      ],
+      yol: '/analiz',
+      hedef: '[data-tour="karne"]',
       ogrenciGerekir: true,
     },
 

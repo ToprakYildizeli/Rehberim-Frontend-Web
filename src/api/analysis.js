@@ -1,15 +1,12 @@
-/* Öğrenci analizi — `GET /api/analysis/?student=<id>` (api-reference §5.11).
-   Bulguları üreten kural motoru **backend'de** (`Rehberim/analysis.py`); burada
+/* Öğrenci karnesi — `GET /api/analysis/?student=<id>` (api-reference §5.11).
+   Karneyi üreten kural motoru **backend'de** (`Rehberim/analysis.py`); burada
    yalnız alan adları ekranın beklediği şekle çevriliyor.
 
-   Sıra sunucudan geldiği gibi korunur: liste kritikten bilgiye doğru sıralı
-   geliyor, arayüz yeniden sıralamaya kalkarsa iki yerde iki farklı öncelik
-   olur. Cümleler de hazır gelir — sayı biçimlendirmesi (ondalık virgül) orada
-   yapılıyor, burada metne dokunulmuyor. */
+   Sıra ve cümleler sunucudan geldiği gibi kullanılır: bulgular kritikten
+   bilgiye sıralı, ders satırları alan içi → kapsam → ad sırasında geliyor ve
+   sayı biçimlendirmesi (ondalık virgül) orada yapılıyor. Arayüz yeniden
+   sıralamaya kalkarsa iki yerde iki farklı öncelik olur. */
 import api from './client';
-
-/** Bulgu düzeyleri, aciliyet sırasıyla. Renk eşlemesi ekranda. */
-export const DUZEYLER = ['kritik', 'dikkat', 'iyi', 'bilgi'];
 
 /** Bulgunun hangi veriden çıktığı — satırın sağındaki etiket. */
 export const ALAN_ETIKET = {
@@ -19,12 +16,46 @@ export const ALAN_ETIKET = {
   hedef: 'Hedef',
 };
 
-/** GET /api/analysis/?student=<id> → { generatedAt, summary, findings[], dataGaps[] } */
+/** Karne derecesi → renk sınıfı seçmek için sıra. Eşik backend'de. */
+export const DERECELER = ['çok iyi', 'iyi', 'orta', 'zayıf', 'çok zayıf'];
+
+function satir(r) {
+  return {
+    subject: r.subject,
+    label: r.label,
+    category: r.category,
+    isSection: r.is_section,
+    inField: r.in_field,
+    questionCount: r.question_count,
+    examCount: r.exam_count,
+    netLast: r.net_last,
+    netAvg: r.net_avg,
+    netPrev: r.net_prev,
+    netRatio: r.net_ratio,
+    netDelta: r.net_delta,
+    topicAvg: r.topic_avg,
+    topicWeak: r.topic_weak,
+    topicTotal: r.topic_total,
+    topicRated: r.topic_rated,
+    studyMinutes: r.study_minutes,
+    studyPrev: r.study_prev,
+    score: r.score,
+    grade: r.grade,
+    gradeBasis: r.grade_basis,
+  };
+}
+
+/** GET /api/analysis/?student=<id> → karne. */
 export async function getStudentAnalysis(studentId) {
   const { data } = await api.get('/analysis/', { params: { student: studentId } });
   const o = data.summary ?? {};
   return {
+    student: data.student,
+    studentName: data.student_name,
+    grade: data.grade,
+    studyField: data.study_field || '',
     generatedAt: data.generated_at,
+    period: { from: data.period?.from ?? null, to: data.period?.to ?? null },
     summary: {
       examCount: o.exam_count ?? 0,
       examCountTyt: o.exam_count_tyt ?? 0,
@@ -37,7 +68,12 @@ export async function getStudentAnalysis(studentId) {
       topicLevelAvg: o.topic_level_avg ?? null,
       weakTopics: o.weak_topics ?? 0,
       topicCount: o.topic_count ?? 0,
+      studyMinutes4w: o.study_minutes_4w ?? 0,
+      studyMinutesPrev: o.study_minutes_prev ?? 0,
+      score: o.score ?? null,
+      grade: o.grade ?? null,
     },
+    subjects: (data.subjects ?? []).map(satir),
     findings: (data.findings ?? []).map((f) => ({
       key: f.key,
       level: f.level,
@@ -47,5 +83,6 @@ export async function getStudentAnalysis(studentId) {
       tab: f.tab || '',
     })),
     dataGaps: data.data_gaps ?? [],
+    comment: data.comment ?? null,
   };
 }
