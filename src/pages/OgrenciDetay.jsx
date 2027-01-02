@@ -48,8 +48,8 @@ const fmtDate = (iso) => {
    Görünür bir etkisi yok, yalnız hap `data-tour` niteliği taşır. Yalnız turun
    uğradığı sekmede var; tur yeni bir sekmeye uğrayacaksa oraya da eklenir. */
 /* Sekmeler alfabetik (2 Oca 2027, kullanıcı isteği) — bir sekmeyi aramak
-   yerine adından yerini bilmek için. Sayfa yine Kitaplar'da açılıyor; açılış
-   sekmesi sıradan bağımsız. */
+   yerine adından yerini bilmek için. Sayfa ilk sekmede, Başarımlar'da
+   açılıyor (aynı gün, kullanıcı isteği); eskiden Kitaplar'da açılıyordu. */
 const TABS = [
   { value: 'basarimlar', label: 'Başarımlar', tour: 'sekme-basarimlar' },
   { value: 'denemeler', label: 'Denemeler' },
@@ -64,7 +64,7 @@ export default function OgrenciDetay() {
   const [student, setStudent] = useState(null);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState('kitaplar');
+  const [tab, setTab] = useState(TABS[0].value);
 
   useEffect(() => {
     let alive = true;

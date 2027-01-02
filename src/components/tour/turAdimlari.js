@@ -78,7 +78,7 @@ export function turAdimlari(ogrenciId) {
       ekran: 'Öğrenci detayı',
       baslik: 'Bir öğrencinin içi',
       satirlar: [
-        'Bir öğrenciye tıkladığında açılan sayfa beş sekme taşır: Başarımlar, Denemeler, Ders Programı, Kitaplar ve Konu Takibi. Örnek olarak Başarımlar’ı açtık.',
+        'Bir öğrenciye tıkladığında açılan sayfa beş sekme taşır: Başarımlar, Denemeler, Ders Programı, Kitaplar ve Konu Takibi. Sayfa ilki olan Başarımlar’da açılıyor.',
         'Üstteki kutular kazanılan başarım sayısını, en iyi TYT ve AYT netini ve konu tamamlama yüzdesini verir; altında kazanılanlar ve bekleyenler ayrı listelenir.',
         'Başarım eşikleri sana ait, ortak bir katalog yok — Ayarlar → Tercihler’den düzenlersin. Kazanım saklanmaz, her bakışta yeniden hesaplanır.',
       ],
