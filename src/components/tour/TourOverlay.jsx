@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -24,6 +24,11 @@ import s from './tour.module.css';
 const BALON_W = 360;
 /** Işık halkasının hedefin etrafında bıraktığı pay. */
 const PAY = 6;
+/** Balonla hedef arasındaki boşluk ve balonun ekran kenarına bırakacağı pay. */
+const ARA = 14;
+const KENAR = 16;
+/** Balon ilk kez çizilene kadar varsayılan yükseklik (ölçüm sonrası düzelir). */
+const BALON_TAHMIN = 260;
 /** Hedefi yoklama: 25 × 120 ms ≈ 3 sn. */
 const YOKLAMA = 25;
 const ARALIK = 120;
@@ -46,10 +51,45 @@ function elemanBekle(selector, iptalRef) {
 
 const bekle = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
+const sinirla = (deger, alt, ust) => Math.max(alt, Math.min(deger, ust));
+
+/**
+ * Balonu hedefin sığdığı ilk yöne koyar: önce altına, sonra üstüne, sonra
+ * sağına, sonra soluna. Hiçbiri sığmıyorsa `null` döner ve balon ekranın
+ * ortasına alınır.
+ *
+ * Yükseklik ölçülmeden yön seçilemiyor: soldaki menü gibi ekran boyu bir
+ * hedefte "üstüne koy" demek balonu ekranın dışına taşırıyordu (görünen tek
+ * şey düğmeler oluyordu, metin kırpılıyordu). Bu yüzden balon bir kez çizilip
+ * ölçülüyor, yön ondan sonra kesinleşiyor.
+ */
+function balonKonumu(kutu, genislik, boy) {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const yatay = sinirla(
+    kutu.left + kutu.width / 2 - genislik / 2,
+    KENAR,
+    W - genislik - KENAR
+  );
+  const dikey = sinirla(
+    kutu.top + kutu.height / 2 - boy / 2,
+    KENAR,
+    H - boy - KENAR
+  );
+
+  if (H - kutu.bottom - ARA - KENAR >= boy) return { top: kutu.bottom + ARA, left: yatay };
+  if (kutu.top - ARA - KENAR >= boy) return { top: kutu.top - ARA - boy, left: yatay };
+  if (W - kutu.right - ARA - KENAR >= genislik) return { top: dikey, left: kutu.right + ARA };
+  if (kutu.left - ARA - KENAR >= genislik) return { top: dikey, left: kutu.left - ARA - genislik };
+  return null;
+}
+
 export default function TourOverlay({ adim, toplam, onIleri, onGeri, onKapat }) {
   const navigate = useNavigate();
-  const [kutu, setKutu] = useState(null);   // hedefin ekrandaki yeri
+  const [kutu, setKutu] = useState(null);       // hedefin ekrandaki yeri
+  const [balonBoy, setBalonBoy] = useState(0);  // ölçülen balon yüksekliği
   const hedefEl = useRef(null);
+  const balonRef = useRef(null);
 
   const sonAdim = adim.no === toplam - 1;
 
@@ -95,6 +135,20 @@ export default function TourOverlay({ adim, toplam, onIleri, onGeri, onKapat }) 
     return () => { iptal.current = true; gozcu?.disconnect(); };
   }, [adim, navigate]);
 
+  /* Balonun yüksekliği yönü belirlediği için ölçülüyor. Gözcü bir kez kuruluyor:
+     balon turun boyunca aynı eleman, yalnız içeriği değişiyor — metin değişince
+     yükseklik de değişiyor ve ölçü kendiliğinden tazeleniyor. */
+  useLayoutEffect(() => {
+    const el = balonRef.current;
+    if (!el) return undefined;
+    const gozcu = new ResizeObserver(() => {
+      const boy = el.offsetHeight;
+      setBalonBoy((onceki) => (Math.abs(onceki - boy) > 1 ? boy : onceki));
+    });
+    gozcu.observe(el);
+    return () => gozcu.disconnect();
+  }, []);
+
   // Pencere boyu değişince ya da sayfa kayınca halka hedefin üstünde kalsın.
   useEffect(() => {
     const olc = () => {
@@ -122,23 +176,10 @@ export default function TourOverlay({ adim, toplam, onIleri, onGeri, onKapat }) 
     return () => document.removeEventListener('keydown', onKey);
   }, [onIleri, onGeri, onKapat, sonAdim]);
 
-  const genislik = Math.min(BALON_W, window.innerWidth - 32);
-  let balonStil = null;
-  if (kutu) {
-    const sol = Math.max(
-      16,
-      Math.min(
-        kutu.left + kutu.width / 2 - genislik / 2,
-        window.innerWidth - genislik - 16
-      )
-    );
-    /* Hedefin altı ekranın üst yarısındaysa balon altına, değilse üstüne.
-       Üste koyarken `bottom` kullanılıyor: balonun yüksekliğini ölçmeden
-       konumlandırmanın tek yolu bu, yoksa her adımda iki render gerekirdi. */
-    balonStil = kutu.bottom < window.innerHeight * 0.55
-      ? { top: kutu.bottom + 14, left: sol, width: genislik }
-      : { bottom: window.innerHeight - kutu.top + 14, left: sol, width: genislik };
-  }
+  const genislik = Math.min(BALON_W, window.innerWidth - KENAR * 2);
+  const konum = kutu
+    ? balonKonumu(kutu, genislik, balonBoy || BALON_TAHMIN)
+    : null;
 
   return createPortal(
     <div className={s.katman} role="dialog" aria-modal="true" aria-labelledby="tur-baslik">
@@ -157,8 +198,9 @@ export default function TourOverlay({ adim, toplam, onIleri, onGeri, onKapat }) 
         : <div className={s.perde} />}
 
       <div
-        className={`${s.balon} ${kutu ? '' : s.balonOrta}`}
-        style={balonStil ?? { width: genislik }}
+        ref={balonRef}
+        className={`${s.balon} ${konum ? '' : s.balonOrta}`}
+        style={konum ? { ...konum, width: genislik } : { width: genislik }}
       >
         <button type="button" className={s.kapat} onClick={onKapat} aria-label="Turu kapat">
           <X size={16} />
