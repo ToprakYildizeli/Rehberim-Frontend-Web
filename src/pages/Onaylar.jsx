@@ -22,7 +22,9 @@ import s from './Onaylar.module.css';
  * (1 Ocak 2027): solda arama, kategori süzgeçleri ve soyada göre alfabetik ad
  * listesi; sağda süzgeçten geçen kare kartlar. "Kime gitmem lazım" hem
  * "Onay durumu" süzgecinden hem kartın/satırın vurgusundan okunuyor: bekleyen
- * kartın çevresinde halka var, bekleyeni olmayan sönük.
+ * kartın çevresinde halka var, bekleyeni olmayan sönük. Sağ üstteki
+ * "Tümünü onayla" bütün öğrencilerin bekleyenlerini tek istekte onaylar
+ * (2 Ocak 2027): on yedi öğrenciyi tek tek gezmek istemeyen rehber için.
  *
  * **2. Haftalık görünüm.** Bir öğrenciye tıklayınca haftanın yedi günü yan
  * yana açılıyor — planlayıcıdaki gün sütunlu tahtayla aynı mantık. Hafta
@@ -76,6 +78,8 @@ const FILTRELER = [
 
 function OgrenciRehberi({ onPick }) {
   const [rows, setRows] = useState(null);
+  const [gruplar, setGruplar] = useState([]);   // bekleyenler, gün gün
+  const [tumuAcik, setTumuAcik] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -92,16 +96,24 @@ function OgrenciRehberi({ onPick }) {
         pending.forEach((g) => {
           sayac.set(g.student, (sayac.get(g.student) ?? 0) + g.tasks.length);
         });
+        setGruplar(pending);
         setRows(students.map((st) => ({ ...st, pending: sayac.get(st.id) ?? 0 })));
       })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [reloadKey]);
 
-  const { bekleyenSayisi, toplam } = useMemo(() => ({
-    bekleyenSayisi: (rows ?? []).filter((r) => r.pending > 0).length,
-    toplam: (rows ?? []).reduce((n, r) => n + r.pending, 0),
-  }), [rows]);
+  /* Hem başlıktaki sayaç hem de "Tümünü onayla" penceresi aynı özetten
+     besleniyor: iki ayrı sayım er geç ayrışır. */
+  const ozet = useMemo(() => {
+    const gunler = [...new Set(gruplar.map((g) => g.date))].sort();
+    return {
+      gorev: gruplar.reduce((n, g) => n + g.tasks.length, 0),
+      gun: gunler.length,
+      enEski: gunler[0] ?? null,
+      ogrenci: new Set(gruplar.map((g) => g.student)).size,
+    };
+  }, [gruplar]);
 
   if (failed) return <LoadError onRetry={() => setReloadKey((k) => k + 1)} />;
   if (rows === null) return <Card><div className={s.center}><Spinner /></div></Card>;
@@ -110,11 +122,17 @@ function OgrenciRehberi({ onPick }) {
     <div className={s.page}>
       <div className={s.topBar}>
         <div className={s.summary}>
-          <span className={s.summaryCount}>{toplam}</span>
+          <span className={s.summaryCount}>{ozet.gorev}</span>
           <span className={s.summaryLabel}>
-            görev onay bekliyor · {bekleyenSayisi} öğrenci
+            görev onay bekliyor · {ozet.ogrenci} öğrenci
           </span>
         </div>
+
+        {/* Öğrenci öğrenci gezmek istemeyen rehber için tek düğme; onayın
+            sonuçları ağır olduğu için yine uyarı penceresinden geçiyor. */}
+        <Button onClick={() => setTumuAcik(true)} disabled={ozet.gorev === 0}>
+          <ListChecks size={15} /> Tümünü onayla
+        </Button>
       </div>
 
       <Directory
@@ -140,7 +158,58 @@ function OgrenciRehberi({ onPick }) {
           </Card>
         )}
       />
+
+      {tumuAcik && (
+        <TumOgrencileriOnay
+          ozet={ozet}
+          onClose={() => setTumuAcik(false)}
+          onDone={() => { setTumuAcik(false); setReloadKey((k) => k + 1); }}
+        />
+      )}
     </div>
+  );
+}
+
+/** Bütün öğrencilerin bekleyen görevlerini tek istekte onaylar
+ *  (`POST /api/tasks/approve/` → `{all: true}`, kontrat v5.4).
+ *
+ *  Özeti kendi çekmiyor: rehber listesi bekleyenleri zaten okudu, aynı veriyi
+ *  ikinci kez istemek yalnız iki sayının ayrışma ihtimalini doğurur. */
+function TumOgrencileriOnay({ ozet, onClose, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function onayla() {
+    setBusy(true);
+    setError('');
+    try {
+      await approveTasks({ all: true });
+      onDone();
+    } catch {
+      setError('Onaylanamadı. Tekrar deneyin.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <OnayPenceresi
+      baslik="Tüm öğrencileri onayla"
+      ozet={ozet}
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onOnayla={onayla}
+      bos="Onay bekleyen görev yok."
+      anlatim={(
+        <p>
+          <strong>{ozet.ogrenci} öğrencinin</strong> bugüne kadarki{' '}
+          <strong>{ozet.gorev} görevi</strong> onaylanacak — {ozet.gun} güne
+          yayılmış, en eskisi {gunEtiketi(ozet.enEski)}. İleri tarihli görevler
+          onaylanmaz.
+        </p>
+      )}
+      not="Geri almak için öğrenciyi açıp görev kutusuna tıklayın."
+    />
   );
 }
 
@@ -407,8 +476,38 @@ function TopluOnay({ student, onClose, onDone }) {
   }
 
   return (
+    <OnayPenceresi
+      baslik="Bekleyen hepsini onayla"
+      ozet={ozet}
+      failed={failed}
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onOnayla={onayla}
+      bos={<><strong>{student.name}</strong> için onay bekleyen görev yok.</>}
+      anlatim={ozet && (
+        <p>
+          <strong>{student.name}</strong> için bugüne kadarki{' '}
+          <strong>{ozet.gorev} görev</strong> onaylanacak — {ozet.gun} güne yayılmış,
+          en eskisi {gunEtiketi(ozet.enEski)}. Bu haftanın dışındaki görevler de
+          onaylanır; ileri tarihliler onaylanmaz.
+        </p>
+      )}
+      not="Tek tek geri almak için görev kutusuna tıklayın."
+    />
+  );
+}
+
+/** İki toplu onayın ortak penceresi (bir öğrencininki ve bütün öğrenciler).
+ *
+ *  Sayı ve anlatım çağırandan geliyor; uyarı, düğmeler ve hata burada duruyor:
+ *  onayın sonuçları iki yerde de aynı, uyarının iki kopyası zamanla ayrışır. */
+function OnayPenceresi({
+  baslik, ozet, failed = false, busy, error, onClose, onOnayla, bos, anlatim, not,
+}) {
+  return (
     <Modal open onClose={() => !busy && onClose()} width={480} labelledBy="toplu-onay-baslik">
-      <h2 id="toplu-onay-baslik" className={s.modalTitle}>Bekleyen hepsini onayla</h2>
+      <h2 id="toplu-onay-baslik" className={s.modalTitle}>{baslik}</h2>
 
       {failed && <p className={s.modalWarn}>Bekleyen görevler okunamadı. Tekrar deneyin.</p>}
 
@@ -416,26 +515,15 @@ function TopluOnay({ student, onClose, onDone }) {
 
       {!failed && ozet !== null && (
         <div className={s.modalBody}>
-          {ozet.gorev === 0 ? (
-            <p>
-              <strong>{student.name}</strong> için onay bekleyen görev yok.
-            </p>
-          ) : (
+          {ozet.gorev === 0 ? <p>{bos}</p> : (
             <>
-              <p>
-                <strong>{student.name}</strong> için bugüne kadarki{' '}
-                <strong>{ozet.gorev} görev</strong> onaylanacak — {ozet.gun} güne yayılmış,
-                en eskisi {gunEtiketi(ozet.enEski)}. Bu haftanın dışındaki görevler de
-                onaylanır; ileri tarihliler onaylanmaz.
-              </p>
+              {anlatim}
               <p className={s.modalWarn}>
                 <AlertTriangle size={15} /> Onaylanan görevi öğrenci artık değiştiremez,
                 veli onaylı görevleri görür ve uyum ortalaması yalnız onaylı haftalardan
                 kurulur. Bakılmadan onaylanan haftalar istatistiği bozar.
               </p>
-              <p className={s.modalNote}>
-                Tek tek geri almak için görev kutusuna tıklayın.
-              </p>
+              <p className={s.modalNote}>{not}</p>
             </>
           )}
 
@@ -446,7 +534,7 @@ function TopluOnay({ student, onClose, onDone }) {
               {ozet.gorev === 0 ? 'Kapat' : 'Vazgeç'}
             </Button>
             {ozet.gorev > 0 && (
-              <Button onClick={onayla} disabled={busy}>
+              <Button onClick={onOnayla} disabled={busy}>
                 <CheckCheck size={15} />
                 {busy ? 'Onaylanıyor…' : `Evet, ${ozet.gorev} görevi onayla`}
               </Button>

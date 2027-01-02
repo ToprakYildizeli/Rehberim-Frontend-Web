@@ -368,7 +368,9 @@ export async function listTasksInRange(studentId, { from, to } = {}) {
 }
 
 /** `POST /api/tasks/approve/` — görevleri onaylar.
- *  `{ tasks: [...] }` tek tek, `{ student, until }` ise "hepsini onayla".
+ *  `{ tasks: [...] }` tek tek, `{ student, until }` bir öğrencinin hepsi,
+ *  `{ all: true }` ise **bütün öğrencilerin** bekleyenleri (kontrat v5.4).
+ *  `until` verilmezse bugün; ileri tarihli görev onaylanmaz.
  *  Dönen: onayı değişen görev sayısı. */
 export async function approveTasks(body) {
   const { data } = await api.post('/tasks/approve/', body);

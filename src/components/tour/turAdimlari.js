@@ -120,7 +120,7 @@ export function turAdimlari(ogrenciId) {
       baslik: 'Bekleyen görevler',
       satirlar: [
         'Öğrenciler görevlerini tamamladığını işaretler, onay sende. “Onay durumu” süzgeci Bekleyen ve Güncel diye ayırır; bekleyen görevi olan öğrencinin kartı halkalı görünür.',
-        'Bir öğrenciye tıkladığında haftası yedi gün olarak açılır. “Bu haftayı onayla” yalnız açık haftayı, “Bekleyen hepsini onayla” bütün bekleyen görevleri onaylar.',
+        'Bir öğrenciye tıkladığında haftası yedi gün olarak açılır. “Bu haftayı onayla” yalnız açık haftayı, “Bekleyen hepsini onayla” o öğrencinin bütün bekleyenlerini onaylar. Listenin sağ üstündeki “Tümünü onayla” ise bütün öğrencileri tek seferde halleder.',
         'Onay bir mühürdür: onayladığın haftanın görevlerine öğrenci artık dokunamaz, sen dokunabilirsin.',
       ],
       yol: '/onaylar',
