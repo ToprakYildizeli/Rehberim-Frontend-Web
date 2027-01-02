@@ -3,6 +3,36 @@
 .page { display: flex; flex-direction: column; gap: var(--space-4); }
 .center { display: flex; justify-content: center; padding: var(--space-7) 0; }
 
+/* Yükleme ilerlemesi — çubuk + aşama satırı. Ölçü değil, geçen süre;
+   gerekçesi Analiz.jsx'teki Ilerleme bileşeninde. */
+.yukleme { padding: var(--space-7) 0; }
+
+/* Çubuk belirene kadarki 160 ms'de kartın boyu değişmesin diye aynı yükseklik. */
+.ilerlemeYer { height: 38px; }
+
+.ilerleme { max-width: 420px; margin: 0 auto; }
+.ilerlemeRay { height: 6px; }
+
+/* Çubuk 80 ms'de bir güncelleniyor; tasarım sistemindeki 0,4 sn'lik geçiş
+   o tempoda sürekli geriden geliyor ve %100'e hiç yetişemeden kart kapanıyor.
+   Sınıf adı başka bir modülde (hash'li) olduğu için çocuktan hedefleniyor. */
+.ilerlemeRay > * { transition-duration: 0.18s; }
+
+.ilerlemeAlt {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.ilerlemeYuzde { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ilerlemeRay > * { transition: none; }
+}
+
 .bar { display: flex; gap: var(--space-3); align-items: center; }
 .barArama { flex: 1 1 auto; max-width: 420px; }
 

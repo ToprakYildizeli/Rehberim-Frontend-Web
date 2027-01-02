@@ -23,7 +23,7 @@ import {
   Search, CalendarClock, History, X, ChevronDown, Sparkles,
 } from 'lucide-react';
 import {
-  Card, Avatar, Button, EmptyState, Spinner, LoadError,
+  Card, Avatar, Button, EmptyState, Spinner, LoadError, ProgressBar,
 } from '../components/ui';
 import { listStudents } from '../api/students';
 import { listAppointments } from '../api/appointments';
@@ -362,15 +362,87 @@ const DERECE_CLASS = {
   'öncelikli alan': 'dereceCokZayif',
 };
 
+/* ---------- Yükleme ilerlemesi ---------- */
+
+/** Sunucu ilerleme bildirmiyor: tek istek gidiyor, yanıta kadar arada haber
+ *  gelmiyor. Çubuk bu yüzden işin ne kadarının bittiğini **ölçmüyor**, geçen
+ *  süreyi gösteriyor — hızlı başlayıp yavaşlayan bir eğriyle %96'ya yaklaşıyor,
+ *  %100'e yalnız yanıt gelince çıkıyor. Sabit hızla dolan bir çubuk bitiş saati
+ *  vaat eder; tutmayınca da dolu dolu durup donmuş görünür. Yavaşlayan çubuk
+ *  yalnız "sürüyor" der, ki bildiğimiz tek şey o.
+ *
+ *  Aşama yazıları sunucunun gerçek sırası (kayıtlar → karşılaştırma → model →
+ *  rapor), ama hangisinde olduğumuz süreden tahmin ediliyor. */
+const ASAMALAR = [
+  [0, 'Çalışma ve deneme kayıtları okunuyor'],
+  [30, 'Netler, program ve konu takibi karşılaştırılıyor'],
+  [60, 'Analiz ediliyor'],
+  [85, 'Rapor hazırlanıyor'],
+];
+
+//: Eğrinin zaman sabiti. Yorumu önbellekte olan karne ~0,2 sn'de, model
+//: çağıran karne 3-5 sn'de geliyor; 2 sn'lik sabit aşamaları o aralığa yayıyor
+//: (%30 → 0,8 sn · %60 → 2,0 sn · %85 → 4,3 sn).
+const SABIT = 2.0;
+const TAVAN = 96;
+
+function Ilerleme({ tamam, onBitti }) {
+  const [yuzde, setYuzde] = useState(0);
+  const [gorunur, setGorunur] = useState(false);
+  const son = useRef(0);
+  son.current = yuzde;
+
+  // Önbellekten gelen karne için çubuğu hiç çizme: 160 ms'lik bir yanıp sönme
+  // bekleme hissini azaltmaz, artırır.
+  useEffect(() => {
+    const t = setTimeout(() => setGorunur(true), 160);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (tamam) return undefined;
+    const basla = Date.now();
+    const t = setInterval(() => {
+      const gecen = (Date.now() - basla) / 1000;
+      setYuzde(Math.round(TAVAN * (1 - Math.exp(-gecen / SABIT))));
+    }, 80);
+    return () => clearInterval(t);
+  }, [tamam]);
+
+  useEffect(() => {
+    if (!tamam) return undefined;
+    // Çubuk daha yeni belirmişse doluşunu beklemenin anlamı yok.
+    if (son.current < 25) { onBitti(); return undefined; }
+    setYuzde(100);
+    const t = setTimeout(onBitti, 280);
+    return () => clearTimeout(t);
+  }, [tamam, onBitti]);
+
+  if (!gorunur) return <div className={s.ilerlemeYer} />;
+
+  const [, asama] = ASAMALAR.filter(([esik]) => yuzde >= esik).at(-1);
+  return (
+    <div className={s.ilerleme}>
+      <ProgressBar value={yuzde} className={s.ilerlemeRay} />
+      <div className={s.ilerlemeAlt}>
+        <span>{yuzde === 100 ? 'Hazır' : asama}</span>
+        <span className={s.ilerlemeYuzde}>%{yuzde}</span>
+      </div>
+    </div>
+  );
+}
+
 function Karne({ student }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
+  const [doldu, setDoldu] = useState(false);   // çubuk %100'ü gösterdi mi
 
   useEffect(() => {
     let alive = true;
     setData(null);
     setFailed(false);
+    setDoldu(false);
     getStudentAnalysis(student.id)
       .then((d) => {
         if (!alive) return;
@@ -381,10 +453,20 @@ function Karne({ student }) {
     return () => { alive = false; };
   }, [student, version]);
 
+  const bitir = useCallback(() => setDoldu(true), []);
+
   if (failed) {
     return <LoadError title="Karne yüklenemedi" onRetry={() => setVersion((v) => v + 1)} />;
   }
-  if (!data) return <Card><div className={s.center}><Spinner /></div></Card>;
+  if (!data || !doldu) {
+    return (
+      <Card>
+        <div className={s.yukleme}>
+          <Ilerleme tamam={!!data} onBitti={bitir} />
+        </div>
+      </Card>
+    );
+  }
 
   const { summary: o, subjects, findings, dataGaps, comment } = data;
   const alanIci = subjects.filter((r) => r.inField);
