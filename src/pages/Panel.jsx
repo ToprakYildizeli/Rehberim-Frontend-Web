@@ -82,6 +82,9 @@ export default function Panel() {
     ?? seri.find((x) => x.id === varsayilan)
     ?? null;
 
+  /* İkisi de açıksa yan yana; biri kapalıysa kalan kutu tam genişlik. */
+  const ikiliSatir = prefs.show_upcoming && prefs.show_comparison;
+
   const a = ogrenciler.find((x) => String(x.id) === cmpA) ?? null;
   const b = ogrenciler.find((x) => String(x.id) === cmpB) ?? null;
 
@@ -114,38 +117,118 @@ export default function Panel() {
         </div>
       )}
 
-      {/* ── Bugünkü görüşmeler ── */}
-      {prefs.show_upcoming && (
-        <Card>
-          <CardHeader
-            title="Bugünkü Görüşmeler"
-            actions={<span className={s.countBadge}>{bugunkuGorusmeler.length}</span>}
-          />
-          {bugunkuGorusmeler.length === 0 ? (
-            <EmptyState icon={<CalendarClock size={20} />} text="Bugün görüşme yok." />
-          ) : (
-            <div className={s.list}>
-              {bugunkuGorusmeler.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  className={s.row}
-                  onClick={() => (g.studentId ? navigate(`/ogrenciler/${g.studentId}`) : navigate('/takvim'))}
-                >
-                  <span className={s.timeChip}>{g.time || '—'}</span>
-                  {g.student
-                    ? <Avatar name={g.student.name} color={g.student.color} size="sm" />
-                    : null}
-                  <span className={s.rowMain}>
-                    <span className={s.rowName}>{g.student?.name || 'Kişisel'}</span>
-                    <span className={s.rowSub}>{g.category}</span>
-                  </span>
-                  <ChevronRight size={16} className={s.rowChevron} />
-                </button>
-              ))}
-            </div>
+      {/* ── Bugünkü görüşmeler + karşılaştırma: yan yana ──
+          İkisi alt alta tam genişlikteydi; görüşme listesi beş satıra
+          indikten sonra yanında kocaman bir boşluk kalıyordu ve net
+          grafiği ekranın çok altına düşüyordu. Artık aynı satırda:
+          solda dar görüşme kutusu, sağda karşılaştırma. Biri Ayarlar'dan
+          kapatılmışsa ızgara kurulmuyor, kalan kutu tam genişlik alıyor. */}
+      {(prefs.show_upcoming || prefs.show_comparison) && (
+        <div className={ikiliSatir ? s.duoRow : undefined}>
+          {/* ── Bugünkü görüşmeler ── */}
+          {prefs.show_upcoming && (
+            <Card>
+              <CardHeader
+                title="Bugünkü Görüşmeler"
+                actions={<span className={s.countBadge}>{bugunkuGorusmeler.length}</span>}
+              />
+              {bugunkuGorusmeler.length === 0 ? (
+                <EmptyState icon={<CalendarClock size={20} />} text="Bugün görüşme yok." />
+              ) : (
+                <div className={s.list}>
+                  {bugunkuGorusmeler.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      className={s.row}
+                      onClick={() => (g.studentId ? navigate(`/ogrenciler/${g.studentId}`) : navigate('/takvim'))}
+                    >
+                      <span className={s.timeChip}>{g.time || '—'}</span>
+                      {g.student
+                        ? <Avatar name={g.student.name} color={g.student.color} size="sm" />
+                        : null}
+                      <span className={s.rowMain}>
+                        <span className={s.rowName}>{g.student?.name || 'Kişisel'}</span>
+                        <span className={s.rowSub}>{g.category}</span>
+                      </span>
+                      <ChevronRight size={16} className={s.rowChevron} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Card>
           )}
-        </Card>
+          {/* ── Karşılaştırma: iki öğrenci, ölçütler alt alta ── */}
+          {prefs.show_comparison && (
+            <Card>
+              <div className={s.cmpHead}>
+                <h2 className={s.cmpTitle}><BarChart3 size={16} /> Karşılaştır</h2>
+                <div className={s.cmpControls}>
+                  <Select
+                    className={s.dimSelect}
+                    value={cmpA}
+                    onChange={(e) => setCmpA(e.target.value)}
+                    aria-label="Birinci öğrenci"
+                  >
+                    <option value="">Birinci öğrenci</option>
+                    {ogrenciler.map((st) => (
+                      <option key={st.id} value={st.id} disabled={String(st.id) === cmpB}>
+                        {st.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    className={s.dimSelect}
+                    value={cmpB}
+                    onChange={(e) => setCmpB(e.target.value)}
+                    aria-label="İkinci öğrenci"
+                  >
+                    <option value="">İkinci öğrenci</option>
+                    {ogrenciler.map((st) => (
+                      <option key={st.id} value={st.id} disabled={String(st.id) === cmpA}>
+                        {st.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+
+              {!a || !b ? (
+                <EmptyState icon={<BarChart3 size={20} />} text="Karşılaştırmak için iki öğrenci seçin." />
+              ) : (
+                <div className={s.cmpBody}>
+                  <NetOlcut
+                    title="1. Aşama neti"
+                    a={a} b={b}
+                    last={(st) => st.tytLast} avg={(st) => st.tytAvg}
+                    max={NET_MAX.tyt}
+                  />
+                  <NetOlcut
+                    title="2. Aşama neti"
+                    a={a} b={b}
+                    last={(st) => st.aytLast} avg={(st) => st.aytAvg}
+                    max={NET_MAX.ayt}
+                  />
+                  <TekOlcut
+                    title="Program uyumu"
+                    a={a} b={b}
+                    value={(st) => st.compliance}
+                    max={100}
+                    fmt={(v) => `%${v}`}
+                    renk={complianceColor}
+                  />
+                  <TekOlcut
+                    title="Haftalık çalışma"
+                    a={a} b={b}
+                    value={(st) => st.weeklyHours}
+                    max={Math.max(20, Math.ceil(Math.max(a.weeklyHours, b.weeklyHours)))}
+                    fmt={(v) => `${nf(v)} saat`}
+                  />
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
       )}
 
       {/* ── Net grafiği: tek öğrenci ── */}
@@ -192,77 +275,6 @@ export default function Panel() {
                   : '2. aşama denemesi girilmiş öğrenci yok.'}
               />
             )}
-        </Card>
-      )}
-
-      {/* ── Karşılaştırma: iki öğrenci, ölçütler alt alta ── */}
-      {prefs.show_comparison && (
-        <Card>
-          <div className={s.cmpHead}>
-            <h2 className={s.cmpTitle}><BarChart3 size={16} /> Karşılaştır</h2>
-            <div className={s.cmpControls}>
-              <Select
-                className={s.dimSelect}
-                value={cmpA}
-                onChange={(e) => setCmpA(e.target.value)}
-                aria-label="Birinci öğrenci"
-              >
-                <option value="">Birinci öğrenci</option>
-                {ogrenciler.map((st) => (
-                  <option key={st.id} value={st.id} disabled={String(st.id) === cmpB}>
-                    {st.name}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                className={s.dimSelect}
-                value={cmpB}
-                onChange={(e) => setCmpB(e.target.value)}
-                aria-label="İkinci öğrenci"
-              >
-                <option value="">İkinci öğrenci</option>
-                {ogrenciler.map((st) => (
-                  <option key={st.id} value={st.id} disabled={String(st.id) === cmpA}>
-                    {st.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-
-          {!a || !b ? (
-            <EmptyState icon={<BarChart3 size={20} />} text="Karşılaştırmak için iki öğrenci seçin." />
-          ) : (
-            <div className={s.cmpBody}>
-              <NetOlcut
-                title="1. Aşama neti"
-                a={a} b={b}
-                last={(st) => st.tytLast} avg={(st) => st.tytAvg}
-                max={NET_MAX.tyt}
-              />
-              <NetOlcut
-                title="2. Aşama neti"
-                a={a} b={b}
-                last={(st) => st.aytLast} avg={(st) => st.aytAvg}
-                max={NET_MAX.ayt}
-              />
-              <TekOlcut
-                title="Program uyumu"
-                a={a} b={b}
-                value={(st) => st.compliance}
-                max={100}
-                fmt={(v) => `%${v}`}
-                renk={complianceColor}
-              />
-              <TekOlcut
-                title="Haftalık çalışma"
-                a={a} b={b}
-                value={(st) => st.weeklyHours}
-                max={Math.max(20, Math.ceil(Math.max(a.weeklyHours, b.weeklyHours)))}
-                fmt={(v) => `${nf(v)} saat`}
-              />
-            </div>
-          )}
         </Card>
       )}
     </div>

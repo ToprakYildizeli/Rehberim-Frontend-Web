@@ -24,6 +24,24 @@
   justify-content: center;
 }
 
+/* ============ Görüşmeler + karşılaştırma satırı ============ */
+/* Görüşme listesi beş satıra indikten sonra (2 Oca 2027) kutunun yanında
+   kocaman bir boşluk kalıyor, net grafiği de ekranın çok altına düşüyordu.
+   İkisi artık aynı satırda: solda dar görüşme kutusu, sağda karşılaştırma;
+   net grafiği ikisinin altında, tam genişlikte.
+   `align-items: start` — kartlar doğal boylarında kalsın; esnetilse görüşme
+   kutusunun listesi beş satırda kapalı olduğu için altı bomboş uzardı. */
+.duoRow {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  /* İki açılır kutulu karşılaştırma başlığı dar sütuna sığmıyor: alt alta. */
+  .duoRow { grid-template-columns: 1fr; }
+}
+
 /* ============ Özet kutuları ============ */
 .kpiRow {
   display: grid;

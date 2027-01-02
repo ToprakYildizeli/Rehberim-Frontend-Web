@@ -48,7 +48,7 @@ export function turAdimlari(ogrenciId) {
       baslik: 'Günün özeti',
       satirlar: [
         'Panel açılış ekranın. Üstteki dört sayı: öğrenci sayın, bu hafta programı olmayan öğrenciler (sıfır değilse kırmızıya döner) ve bütün denemelerin 1. ile 2. aşama ortalama netleri.',
-        'Altında bugünkü görüşmelerin, tek bir öğrencinin net seyri ve ders kırılımı, en altta da iki öğrenciyi net, program uyumu ve haftalık çalışma saati olarak yan yana koyan karşılaştırma var.',
+        'Altında yan yana iki kutu: bugünkü görüşmelerin ve iki öğrenciyi net, program uyumu ve haftalık çalışma saati olarak karşılaştıran blok. En altta tek bir öğrencinin net seyri ve ders kırılımı var.',
         'Bu dört bloğu Ayarlar → Tercihler’den tek tek gizleyebilirsin.',
       ],
       yol: '/panel',
