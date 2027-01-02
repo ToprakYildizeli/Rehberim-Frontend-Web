@@ -154,7 +154,6 @@ export default function Ayarlar() {
             key={value}
             role="tab"
             aria-selected={value === tab}
-            data-tour={`ayarlar-sekme-${value}`}
             className={`${s.navItem} ${value === tab ? s.navItemOn : ''}`}
             onClick={() => setTab(value)}
           >
@@ -166,10 +165,7 @@ export default function Ayarlar() {
 
       {/* Hesap sekmesi başlığıyla birlikte daralır: yalnız kartları ortalamak,
           başlığı solda tek başına bırakıp hizasız gösteriyordu. */}
-      <div
-        className={`${s.content} ${tab === 'hesap' ? st.narrowContent : ''}`}
-        data-tour="ayarlar-icerik"
-      >
+      <div className={`${s.content} ${tab === 'hesap' ? st.narrowContent : ''}`}>
         {/* "Bildir" her sekmede görünür: kullanıcı hangi ekranda takıldıysa
             oradan yazabilsin (kullanıcı isteği, 20 Eyl 2026). */}
         <header className={s.contentHead}>

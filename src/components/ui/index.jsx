@@ -431,7 +431,7 @@ export function Spinner({ size = 18 }) {
 /* ---------- PillGroup (filter tabs) ---------- */
 /** Hap şeridi. Bir seçeneğe `tour` verilirse o hap `data-tour` niteliği taşır;
  *  tanıtım turu sekmeyi buradan bulup tıklıyor (bkz. components/tour).
- *  Kalan props (ör. şeridin kendi `data-tour`u) dış kapsayıcıya geçer. */
+ *  Kalan props dış kapsayıcıya geçer. */
 export function PillGroup({ options, value, onChange, className, ...rest }) {
   return (
     <div className={cx(s.pillGroup, className)} role="tablist" {...rest}>

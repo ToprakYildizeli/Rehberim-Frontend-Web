@@ -222,7 +222,7 @@ export default function Takvim() {
         </div>
       </Card>
 
-      <Card className={s.agendaCard} data-tour="takvim-form">
+      <Card className={s.agendaCard}>
         <div className={s.agendaHead}>
           <h2 className={s.agendaDate}>{selectedLabel}</h2>
           {selectedDays.length > 1 && (

@@ -88,7 +88,7 @@ export default function Directory({
 
   return (
     <div className={s.shell}>
-      <aside className={s.side} data-tour="rehber-yan">
+      <aside className={s.side}>
         <SearchInput
           className={s.search}
           placeholder={searchPlaceholder}

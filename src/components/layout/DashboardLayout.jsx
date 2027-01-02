@@ -58,7 +58,7 @@ function ProfileMenu({ displayName, avatar }) {
   }
 
   return (
-    <div className={s.profileWrap} ref={ref} data-tour="profil">
+    <div className={s.profileWrap} ref={ref}>
       <button
         type="button"
         className={s.profileBtn}

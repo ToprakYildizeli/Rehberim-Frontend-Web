@@ -45,12 +45,13 @@ const fmtDate = (iso) => {
 };
 
 /* `tour`: tanıtım turunun sekmeyi bulup tıklaması için (bkz. components/tour).
-   Görünür bir etkisi yok, yalnız hap `data-tour` niteliği taşır. */
+   Görünür bir etkisi yok, yalnız hap `data-tour` niteliği taşır. Yalnız turun
+   uğradığı sekmede var; tur yeni bir sekmeye uğrayacaksa oraya da eklenir. */
 const TABS = [
-  { value: 'kitaplar', label: 'Kitaplar', tour: 'sekme-kitaplar' },
-  { value: 'denemeler', label: 'Denemeler', tour: 'sekme-denemeler' },
-  { value: 'program', label: 'Ders Programı', tour: 'sekme-program' },
-  { value: 'konular', label: 'Konu Takibi', tour: 'sekme-konular' },
+  { value: 'kitaplar', label: 'Kitaplar' },
+  { value: 'denemeler', label: 'Denemeler' },
+  { value: 'program', label: 'Ders Programı' },
+  { value: 'konular', label: 'Konu Takibi' },
   { value: 'basarimlar', label: 'Başarımlar', tour: 'sekme-basarimlar' },
 ];
 
@@ -116,13 +117,7 @@ export default function OgrenciDetay() {
         </div>
       </Card>
 
-      <PillGroup
-        options={TABS}
-        value={tab}
-        onChange={setTab}
-        className={s.tabs}
-        data-tour="ogrenci-sekmeler"
-      />
+      <PillGroup options={TABS} value={tab} onChange={setTab} className={s.tabs} />
 
       {/* Sekme içeriği tek bir sarmalda: tanıtım turu açık sekmenin içeriğini
           bütün olarak vurgulayabilsin. Sarmalın kendi stili yok. */}

@@ -1231,7 +1231,7 @@ export default function DersProgrami() {
           dolu: solda bağlam, sağda o satırın çıktısı. */}
       {/* Şeridin tamamı baskıda düşer: öğrenci adı ve hafta aralığı
           tahtanın kendi baskı başlığında zaten yazıyor. */}
-      <div data-print="hide" data-tour="plan-serit" className={s.ribbon}>
+      <div data-print="hide" className={s.ribbon}>
         <div className={s.ribbonRow}>
           <div className={s.ribbonGroup}>
             <PillGroup options={MODES} value={mode} onChange={switchMode} />
@@ -1318,7 +1318,7 @@ export default function DersProgrami() {
 
             {/* Eylem düğmeleri tek tip: aynı boyut, aynı görünüm. Yalnız "Ata"
                 birincil eylem olduğu için dolgulu. */}
-            <div className={s.actions} data-tour="plan-eylemler">
+            <div className={s.actions}>
               <TemplatePanel
                 templates={templates}
                 mode={mode}
@@ -1378,7 +1378,7 @@ export default function DersProgrami() {
             {/* Baskıda kâğıda yalnız bu kutu çıkar; kenar çubuğu, üst çubuk,
                 araç şeridi ve sağdaki blok paneli `data-print="hide"` ile
                 gizleniyor (bkz. index.css → @media print). */}
-            <Card className={s.gridCard} data-print="board" data-tour="plan-tahta">
+            <Card className={s.gridCard} data-print="board">
               {/* Yalnız baskıda görünür: kâğıtta kimin programı ve hangi hafta
                   olduğu yazmazsa sayfa tek başına anlamsız kalıyor. */}
               <div className={s.printHeader} aria-hidden="true">
