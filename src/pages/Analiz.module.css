@@ -17,34 +17,106 @@
 /* Genel derece künyenin sağında: karne kapağındaki not gibi. */
 .genelDerece {
   margin-left: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-pill);
   border: 1px solid currentColor;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
 }
-.genelPuan { font-size: var(--fs-4xl); font-weight: 700; line-height: 1; }
-.genelAd { font-size: var(--fs-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ---------- Üst sıra: analiz | istatistikler ----------
+   Analiz solda ve geniş: sayfanın okunacak parçası o. İstatistikler sağda
+   dar bir sütunda, iki sütun hâlinde — kâğıtta ve dar ekranda alt alta
+   düşüyorlar. */
+.ustSira {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.ustSiraTek { grid-template-columns: minmax(0, 1fr); }
+
+.statKart { align-self: stretch; }
 
 /* ---------- Model yorumu ---------- */
 /* Paragrafın makine yazımı olduğu sol kenardaki mor şeritle belli oluyor;
    rehber hangi cümlenin hesaplanmış hangisinin yazılmış olduğunu ayırabilsin. */
-.yorum { border-left: 3px solid var(--violet); }
-.yorumMetin {
+.yorum {
+  border-left: 3px solid var(--violet);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.yorumUst {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--violet);
+}
+
+/* Girizgâh gövde metninden büyük: analiz sayfanın ana metni, gri bir not
+   değil. */
+.girizgah {
   margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.6;
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.bolum { border-left: 2px solid var(--border); padding-left: var(--space-3); }
+.bolumBaslik {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.bolumList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
   color: var(--text-secondary);
 }
+.bolumList li { position: relative; padding-left: var(--space-4); }
+.bolumList li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+/* Renk yalnız başlıkta ve sol şeritte: madde metinleri okunaklı kalsın. */
+.bolumGuclu { border-left-color: var(--success); }
+.bolumGuclu .bolumBaslik { color: var(--success-text); }
+.bolumStabil .bolumBaslik { color: var(--text-muted); }
+.bolumGelisim { border-left-color: var(--warning); }
+.bolumGelisim .bolumBaslik { color: var(--warning-text); }
+.bolumOneri { border-left-color: var(--accent); }
+.bolumOneri .bolumBaslik { color: var(--accent-text); }
 
 /* ---------- Özet kutuları ---------- */
 .statRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: var(--space-3);
 }
+.statKart .statValue { font-size: var(--fs-2xl); }
 .stat {
   display: flex;
   flex-direction: column;
@@ -164,6 +236,36 @@
 .dereceCokZayif { background: var(--danger-bg); color: var(--danger-text); }
 
 /* ---------- Bulgular ----------
+   Bölümün tamamı kapalı açılıyor; kart başlığı düğme. */
+.bulgularKart { padding: 0; }
+.bolumAc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.bolumAc:hover { background: var(--bg-alt); }
+.bolumAc .baslik { margin: 0; }
+.bolumSayi {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-alt);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.bulgularKart .bulguList,
+.bulgularKart .eksikList { padding: 0 var(--space-4) var(--space-4); }
+.bulguOkAcik { transform: rotate(180deg); }
+
+/* ----------
    Düzey üç yerden birden okunuyor: sol kenar rengi, ikon ve ikonun rengi.
    Renk tek başına taşımıyor — ikon olmadan kritik ile dikkat ayrımı renk körü
    bir rehbere görünmezdi. */
@@ -189,7 +291,7 @@
 }
 .bulguBas:hover { background: var(--bg-alt); }
 .bulguOk {
-  margin-left: var(--space-2);
+  margin-left: auto;
   flex: none;
   color: var(--text-muted);
   transition: transform 0.15s ease;
@@ -294,7 +396,18 @@
   background: var(--bg-input);
 }
 .aramaKutuBuyuk { height: 48px; border-radius: var(--radius-lg); }
-.aramaKutu:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+/* Odak kuşağı kutunun kendisinde: içerideki input global `:focus-visible`
+   kuşağını alırsa çerçevenin içinde ikinci bir halka çiziliyor.
+   `@supports` index.css'teki kalıpla aynı gerekçeyle — `color-mix`
+   desteklenmeyen tarayıcıda yalnız kenarlık rengi kalsın, bildirim düşerken
+   kutuyu da götürmesin. */
+.aramaKutu:focus-within { border-color: var(--accent); }
+@supports (box-shadow: 0 0 0 3px color-mix(in srgb, red 20%, transparent)) {
+  .aramaKutu:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}
+.aramaGirdi:focus-visible { box-shadow: none; }
 .aramaIkon { color: var(--text-muted); flex: none; }
 .aramaGirdi {
   flex: 1 1 auto;
@@ -342,6 +455,15 @@
 .sonucSecili { background: var(--bg-alt); }
 .sonucAd { font-size: var(--fs-sm); font-weight: 600; }
 .sonucYan { margin-left: auto; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+
+/* Kâğıtta tek sütun: yan yana iki kutu baskıda sıkışıyor. */
+@media print {
+  .ustSira { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 1080px) {
+  .ustSira { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 720px) {
   .barArama { max-width: none; }

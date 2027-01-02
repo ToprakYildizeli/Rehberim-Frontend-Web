@@ -83,6 +83,16 @@ export async function getStudentAnalysis(studentId) {
       tab: f.tab || '',
     })),
     dataGaps: data.data_gaps ?? [],
-    comment: data.comment ?? null,
+    // Yorum düz metin değil, sabit bölümlü bir nesne (api-reference §5.11).
+    // Eksik alan gelirse bölüm boş liste olarak çizilmiyor.
+    comment: data.comment
+      ? {
+        giris: data.comment.giris ?? '',
+        guclu: data.comment.guclu ?? [],
+        stabil: data.comment.stabil ?? [],
+        gelisim: data.comment.gelisim ?? [],
+        oneriler: data.comment.oneriler ?? [],
+      }
+      : null,
   };
 }

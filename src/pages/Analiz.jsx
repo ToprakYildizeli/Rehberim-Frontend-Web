@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, AlertCircle, CheckCircle2, Info, Printer, CircleDashed,
-  Search, CalendarClock, History, X, ChevronDown,
+  Search, CalendarClock, History, X, ChevronDown, Sparkles,
 } from 'lucide-react';
 import {
   Card, Avatar, Button, EmptyState, Spinner, LoadError,
@@ -402,38 +402,38 @@ function Karne({ student }) {
             {data.period.from && ` · ${fmtDate(data.period.from)} – ${fmtDate(data.period.to)}`}
           </span>
         </div>
+        {/* Puan gösterilmiyor (kullanıcı kararı, 2 Ocak 2027): 0-100'lük bir
+            sayı karnede bir sınav notu gibi okunuyordu, oysa içinde kanaat da
+            var. Sözcük aynı bilgiyi hak ettiği belirsizlikle söylüyor. */}
         {o.grade && (
           <div className={cx(s.genelDerece, s[DERECE_CLASS[o.grade]])}>
-            <span className={s.genelPuan}>{o.score}</span>
-            <span className={s.genelAd}>{o.grade}</span>
+            {o.grade}
           </div>
         )}
       </Card>
 
-      {comment && (
-        <Card className={s.yorum}>
-          <p className={s.yorumMetin}>{comment}</p>
-        </Card>
-      )}
+      <div className={cx(s.ustSira, !comment && s.ustSiraTek)}>
+        {comment && <Yorum yorum={comment} />}
 
-      <Card>
-        <div className={s.statRow}>
-          <Stat label="Deneme" value={o.examCount}
-            hint={o.lastExamDate ? `son: ${fmtDate(o.lastExamDate)}` : 'girilmemiş'} />
-          <Stat label="Dört haftalık uyum"
-            value={o.compliance4w != null ? `%${o.compliance4w}` : '—'}
-            hint={`${o.weekCount} bitmiş hafta`}
-            warn={o.compliance4w != null && o.compliance4w < 70} />
-          <Stat label="Son ay çalışma" value={fmtHours(o.studyMinutes4w)}
-            hint={`önceki ay ${fmtHours(o.studyMinutesPrev)}`} />
-          <Stat label="Konu seviyesi"
-            value={o.topicLevelAvg != null ? nf(o.topicLevelAvg, 2) : '—'}
-            hint={`${o.topicCount} konunun ${o.weakTopics}'i gelişim aşamasında`} />
-          {o.pendingApproval > 0 && (
-            <Stat label="Onay bekleyen görev" value={o.pendingApproval} warn />
-          )}
-        </div>
-      </Card>
+        <Card className={s.statKart}>
+          <div className={s.statRow}>
+            <Stat label="Deneme" value={o.examCount}
+              hint={o.lastExamDate ? `son: ${fmtDate(o.lastExamDate)}` : 'girilmemiş'} />
+            <Stat label="Dört haftalık uyum"
+              value={o.compliance4w != null ? `%${o.compliance4w}` : '—'}
+              hint={`${o.weekCount} bitmiş hafta`}
+              warn={o.compliance4w != null && o.compliance4w < 70} />
+            <Stat label="Son ay çalışma" value={fmtHours(o.studyMinutes4w)}
+              hint={`önceki ay ${fmtHours(o.studyMinutesPrev)}`} />
+            <Stat label="Konu seviyesi"
+              value={o.topicLevelAvg != null ? nf(o.topicLevelAvg, 2) : '—'}
+              hint={`${o.topicCount} konunun ${o.weakTopics}'i gelişim aşamasında`} />
+            {o.pendingApproval > 0 && (
+              <Stat label="Onay bekleyen görev" value={o.pendingApproval} warn />
+            )}
+          </div>
+        </Card>
+      </div>
 
       <Card>
         {subjects.length === 0 ? (
@@ -447,26 +447,7 @@ function Karne({ student }) {
         )}
       </Card>
 
-      <Card>
-        <h3 className={s.baslik}>Bulgular</h3>
-        {findings.length === 0 ? (
-          <EmptyState
-            icon={<CircleDashed size={22} />}
-            title="Bulgu yok"
-            text="Veri biriktikçe dikkat edilecekler burada listelenir."
-          />
-        ) : (
-          <ul className={s.bulguList}>
-            {findings.map((f) => <Bulgu key={f.key} f={f} />)}
-          </ul>
-        )}
-
-        {dataGaps.length > 0 && (
-          <ul className={s.eksikList}>
-            {dataGaps.map((g) => <li key={g}>{g}</li>)}
-          </ul>
-        )}
-      </Card>
+      <BulgularBolumu findings={findings} dataGaps={dataGaps} />
     </div>
   );
 }
@@ -544,6 +525,82 @@ function DersSatiri({ r, disi }) {
           : <span className={s.yok}>—</span>}
       </td>
     </tr>
+  );
+}
+
+/** Model yorumu — sabit bölümler, sabit sıra.
+ *
+ *  Bölüm başlıkları ve renkleri **burada**, metin modelde: model her karnede
+ *  aynı yapıyı döndürüyor (api-reference §5.11), arayüz de onu aynı biçimde
+ *  çiziyor. Serbest paragrafta her öğrencide başka bir düzen çıkıyordu.
+ */
+const YORUM_BOLUMLERI = [
+  { alan: 'guclu', baslik: 'En güçlü yönler', sinif: 'bolumGuclu' },
+  { alan: 'stabil', baslik: 'İstikrarlı kalanlar', sinif: 'bolumStabil' },
+  { alan: 'gelisim', baslik: 'Gelişim alanları', sinif: 'bolumGelisim' },
+  { alan: 'oneriler', baslik: 'Öneriler', sinif: 'bolumOneri' },
+];
+
+function Yorum({ yorum }) {
+  return (
+    <Card className={s.yorum}>
+      <div className={s.yorumUst}>
+        <Sparkles size={15} aria-hidden="true" />
+        <span>Analiz</span>
+      </div>
+
+      {yorum.giris && <p className={s.girizgah}>{yorum.giris}</p>}
+
+      {YORUM_BOLUMLERI.map(({ alan, baslik, sinif }) => {
+        const maddeler = yorum[alan];
+        if (!maddeler?.length) return null;   // boş başlık çizilmez
+        return (
+          <section key={alan} className={cx(s.bolum, s[sinif])}>
+            <h4 className={s.bolumBaslik}>{baslik}</h4>
+            <ul className={s.bolumList}>
+              {maddeler.map((m) => <li key={m}>{m}</li>)}
+            </ul>
+          </section>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** Bulgular — **bölümün tamamı kapalı** açılıyor (kullanıcı kararı,
+ *  2 Ocak 2027). Analiz zaten aynı veriyi cümleye dökmüş durumda; bulgular
+ *  ham hâli görmek isteyen için duruyor, sayfayı baştan doldurmaları değil. */
+function BulgularBolumu({ findings, dataGaps }) {
+  const [acik, setAcik] = useState(false);
+  const sayi = findings.length + dataGaps.length;
+  if (sayi === 0) return null;
+
+  return (
+    <Card className={s.bulgularKart}>
+      <button
+        type="button"
+        className={s.bolumAc}
+        aria-expanded={acik}
+        onClick={() => setAcik((v) => !v)}
+      >
+        <span className={s.baslik}>Bulgular</span>
+        <span className={s.bolumSayi}>{sayi}</span>
+        <ChevronDown className={cx(s.bulguOk, acik && s.bulguOkAcik)} size={16} aria-hidden="true" />
+      </button>
+
+      {acik && (
+        <>
+          <ul className={s.bulguList}>
+            {findings.map((f) => <Bulgu key={f.key} f={f} />)}
+          </ul>
+          {dataGaps.length > 0 && (
+            <ul className={s.eksikList}>
+              {dataGaps.map((g) => <li key={g}>{g}</li>)}
+            </ul>
+          )}
+        </>
+      )}
+    </Card>
   );
 }
 
