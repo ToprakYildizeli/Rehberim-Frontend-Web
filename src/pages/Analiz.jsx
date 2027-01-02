@@ -468,9 +468,8 @@ function Karne({ student }) {
     );
   }
 
-  const { summary: o, subjects, findings, dataGaps, comment } = data;
+  const { summary: o, subjects, findings, dataGaps, comment, sinceLast } = data;
   const alanIci = subjects.filter((r) => r.inField);
-  const alanDisi = subjects.filter((r) => !r.inField);
 
   return (
     <div className={s.karne} data-print="area" data-tour="karne">
@@ -495,7 +494,7 @@ function Karne({ student }) {
       </Card>
 
       <div className={cx(s.ustSira, !comment && s.ustSiraTek)}>
-        {comment && <Yorum yorum={comment} />}
+        {comment && <Yorum yorum={comment} gecen={sinceLast} />}
 
         <Card className={s.statKart}>
           <div className={s.statRow}>
@@ -525,7 +524,7 @@ function Karne({ student }) {
             text="Deneme, çalışma ya da konu seviyesi girildikçe dersler burada sıralanır."
           />
         ) : (
-          <DersTablosu rows={alanIci} extra={alanDisi} />
+          <DersTablosu rows={alanIci} />
         )}
       </Card>
 
@@ -534,9 +533,14 @@ function Karne({ student }) {
   );
 }
 
-/** Karne tablosu. Alan dışı dersler ayrı başlıkta: onlar bulgu üretmiyor,
- *  aynı listede durursa rehber neden uyarı çıkmadığını sorar. */
-function DersTablosu({ rows, extra }) {
+/** Karne tablosu — yalnız öğrencinin alanına düşen dersler.
+ *
+ *  Alan dışı dersler (sayısal öğrencide Edebiyat gibi) eskiden "Alan dışı —
+ *  bulgu üretilmez" başlığı altında listeleniyordu; kullanıcı kararı
+ *  (2 Ocak 2027): ekranda hiç durmasınlar. Karnede rehberin konuşacağı ders
+ *  var, öğrencinin çözmediği ders değil. Satırlar uçtan gelmeye devam ediyor
+ *  (`in_field: false`), yalnız çizilmiyor. */
+function DersTablosu({ rows }) {
   return (
     <div className={s.tabloSar}>
       <table className={s.tablo}>
@@ -552,24 +556,16 @@ function DersTablosu({ rows, extra }) {
         </thead>
         <tbody>
           {rows.map((r) => <DersSatiri key={r.subject} r={r} />)}
-          {extra.length > 0 && (
-            <>
-              <tr className={s.ayirac}>
-                <td colSpan={6}>Alan dışı — bulgu üretilmez</td>
-              </tr>
-              {extra.map((r) => <DersSatiri key={r.subject} r={r} disi />)}
-            </>
-          )}
         </tbody>
       </table>
     </div>
   );
 }
 
-function DersSatiri({ r, disi }) {
+function DersSatiri({ r }) {
   const delta = r.netDelta;
   return (
-    <tr className={cx(disi && s.satirDisi)}>
+    <tr>
       <td className={s.tdAd}>
         {r.label}
         {r.isSection && <span className={s.bolumRozet}>bölüm</span>}
@@ -623,7 +619,39 @@ const YORUM_BOLUMLERI = [
   { alan: 'oneriler', baslik: 'Öneriler', sinif: 'bolumOneri' },
 ];
 
-function Yorum({ yorum }) {
+/** "Son analizden bu yana" — bu listeyi model DEĞİL biz yazıyoruz.
+ *
+ *  Çözülen ve süren sorunlar kural motorunun sakladığı anlık görüntüden
+ *  geliyor (api-reference §5.11, `since_last`). Modelden bunları saymasını
+ *  değil, ne anlama geldiklerini yorumlamasını istiyoruz — olgu uydurulabilir
+ *  bir yerde durmasın. Karşılaştıracak geçmiş yoksa uç `null` gönderiyor ve
+ *  bölüm hiç çizilmiyor. */
+function GecenAnaliz({ gecen }) {
+  const gruplar = [
+    { anahtar: 'resolved', baslik: 'Çözülen', sinif: 'gecenCozulen' },
+    { anahtar: 'ongoing', baslik: 'Süren', sinif: 'gecenSuren' },
+  ].filter((g) => gecen[g.anahtar].length > 0);
+  if (!gruplar.length) return null;
+
+  return (
+    <section className={cx(s.bolum, s.bolumGecen)}>
+      <h4 className={s.bolumBaslik}>
+        Son analizden bu yana
+        <span className={s.gecenTarih}>{fmtDate(gecen.at.slice(0, 10))}</span>
+      </h4>
+      {gruplar.map(({ anahtar, baslik, sinif }) => (
+        <div key={anahtar} className={s.gecenGrup}>
+          <span className={cx(s.gecenEtiket, s[sinif])}>{baslik}</span>
+          <ul className={s.bolumList}>
+            {gecen[anahtar].map((b) => <li key={b.key}>{b.title}</li>)}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Yorum({ yorum, gecen }) {
   return (
     <Card className={s.yorum}>
       <div className={s.yorumUst}>
@@ -632,6 +660,8 @@ function Yorum({ yorum }) {
       </div>
 
       {yorum.giris && <p className={s.girizgah}>{yorum.giris}</p>}
+
+      {gecen && <GecenAnaliz gecen={gecen} />}
 
       {YORUM_BOLUMLERI.map(({ alan, baslik, sinif }) => {
         const maddeler = yorum[alan];

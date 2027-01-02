@@ -140,6 +140,32 @@
 .bolumOneri { border-left-color: var(--accent); }
 .bolumOneri .bolumBaslik { color: var(--accent-text); }
 
+/* Son analizden bu yana — olgu listesi, modelin cümlesi değil. Kendi rengi
+   var ki rehber bunun ölçülmüş bir fark olduğunu görsün. */
+.bolumGecen { border-left-color: var(--text-muted); }
+.bolumGecen .bolumBaslik { color: var(--text-secondary); }
+
+.gecenTarih {
+  margin-left: var(--space-2);
+  font-weight: 400;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.gecenGrup { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+
+.gecenEtiket {
+  flex: 0 0 auto;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.gecenCozulen { background: var(--success-bg); color: var(--success-text); }
+.gecenSuren { background: var(--warning-bg); color: var(--warning-text); }
+
 /* ---------- Özet kutuları ---------- */
 .statRow {
   display: grid;
@@ -238,17 +264,6 @@
 .deltaArti { color: var(--success-text); }
 .deltaEksi { color: var(--danger-text); }
 
-.ayirac td {
-  padding-top: var(--space-4);
-  text-align: left;
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
-}
-.satirDisi .tdAd { font-weight: 500; color: var(--text-secondary); }
 
 /* ---------- Derece rozeti ---------- */
 .derece {

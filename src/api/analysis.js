@@ -83,6 +83,18 @@ export async function getStudentAnalysis(studentId) {
       tab: f.tab || '',
     })),
     dataGaps: data.data_gaps ?? [],
+    // Geçen analizle fark (api-reference §5.11). Geçmiş yoksa ya da çok
+    // tazeyse uç `null` gönderiyor; ekran o zaman bölümü hiç çizmiyor.
+    sinceLast: data.since_last
+      ? {
+        at: data.since_last.at,
+        resolved: data.since_last.resolved ?? [],
+        ongoing: data.since_last.ongoing ?? [],
+        neu: data.since_last.new ?? [],      // `new` ayrılmış sözcük
+        deltas: data.since_last.deltas ?? {},
+        previousGrade: data.since_last.previous_grade ?? null,
+      }
+      : null,
     // Yorum düz metin değil, sabit bölümlü bir nesne (api-reference §5.11).
     // Eksik alan gelirse bölüm boş liste olarak çizilmiyor.
     comment: data.comment
