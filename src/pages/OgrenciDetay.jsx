@@ -179,12 +179,16 @@ const BOOK_STATUS_RANK = { tamamlandi: 0, devam: 1, baslanmadi: 2 };
 const bookCat = (b) => (b.subjectLabel?.startsWith('TYT ') ? 'tyt' : b.subjectLabel?.startsWith('AYT ') ? 'ayt' : 'genel');
 const bookSubject = (b) => ((b.kind === 'okuma' || !b.subjectLabel) ? null : stripExamPrefix(b.subjectLabel));
 
+/* Şeritteki "Okuma Kitapları" girdisinin anahtarı. Okuma kitabının dersi yok,
+   bu yüzden ders adlarıyla aynı listeye bir takma anahtarla giriyor. */
+const OKUMA_KEY = '__okuma';
+
 function KitaplarTab({ studentId }) {
   const [books, setBooks] = useState(null);
   const [booksFailed, setBooksFailed] = useState(false);
   const [booksReload, setBooksReload] = useState(0);
   const [cat, setCat] = useState('all');       // TYT/AYT/Genel
-  const [subj, setSubj] = useState('all');     // ders
+  const [subj, setSubj] = useState(null);      // şeritte seçili ders; null = ilk sıradaki
   const [fmt, setFmt] = useState('all');       // Konu/Soru/Deneme
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState('status');
@@ -197,31 +201,51 @@ function KitaplarTab({ studentId }) {
     return () => { alive = false; };
   }, [studentId, booksReload]);
 
-  // Seçili kategorideki mevcut dersler (ders dropdown'ı için)
-  const subjectOptions = useMemo(() => {
-    const src = (books || []).filter((b) => cat === 'all' || bookCat(b) === cat);
-    return [...new Set(src.map(bookSubject).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
-  }, [books, cat]);
-
-  const visible = useMemo(() => {
+  /* Şeride giren kitaplar: kategori ve arama burada süzülür ki şerit yalnız
+     gerçekten kitabı olan dersleri göstersin. Biçim süzgeci BİLEREK dışarıda
+     — o, seçili dersin içindeki bir daraltma; şeride girseydi biçim her
+     değiştiğinde şerit ve seçili ders altından kayardı. */
+  const matching = useMemo(() => {
     let list = books || [];
     if (cat !== 'all') list = list.filter((b) => bookCat(b) === cat);
-    if (subj !== 'all') list = list.filter((b) => bookSubject(b) === subj);
-    if (fmt !== 'all') list = list.filter((b) => b.format === fmt);
     const q = query.trim().toLocaleLowerCase('tr-TR');
     if (q) {
       list = list.filter((b) => [b.label, b.title, b.author, b.subjectLabel, b.publisher]
         .filter(Boolean).some((x) => x.toLocaleLowerCase('tr-TR').includes(q)));
     }
-    const arr = [...list];
+    return list;
+  }, [books, cat, query]);
+
+  // Ders şeridi: dersler alfabetik, okuma kitapları en sonda tek girdi.
+  const rail = useMemo(() => {
+    const dersler = new Map();
+    const okuma = [];
+    matching.forEach((b) => {
+      if (b.kind === 'okuma') { okuma.push(b); return; }
+      const ad = bookSubject(b) || 'Dersi belirtilmemiş';
+      if (!dersler.has(ad)) dersler.set(ad, []);
+      dersler.get(ad).push(b);
+    });
+    const items = [...dersler.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], 'tr'))
+      .map(([ad, list]) => ({ key: ad, label: ad, books: list }));
+    if (okuma.length) items.push({ key: OKUMA_KEY, label: 'Okuma Kitapları', books: okuma });
+    return items;
+  }, [matching]);
+
+  /* Seçim yoksa (ya da arama seçili dersi şeritten düşürdüyse) ilk ders
+     açılır; şerit boşsa ana bölme "sonuç yok" gösterir. */
+  const active = rail.find((x) => x.key === subj) || rail[0] || null;
+
+  const listed = useMemo(() => {
+    let arr = active ? active.books : [];
+    if (fmt !== 'all') arr = arr.filter((b) => b.format === fmt);
+    arr = [...arr];
     if (sortBy === 'name') arr.sort((a, b) => (a.title || a.label).localeCompare(b.title || b.label, 'tr'));
     else if (sortBy === 'topics') arr.sort((a, b) => (b.topicCount || 0) - (a.topicCount || 0));
     else arr.sort((a, b) => (BOOK_STATUS_RANK[a.status] ?? 9) - (BOOK_STATUS_RANK[b.status] ?? 9));
     return arr;
-  }, [books, cat, subj, fmt, query, sortBy]);
-
-  const ders = visible.filter((b) => b.kind === 'ders');
-  const okuma = visible.filter((b) => b.kind === 'okuma');
+  }, [active, fmt, sortBy]);
 
   const mevcutKategoriler = new Set((books || []).map(bookCat));
 
@@ -233,54 +257,95 @@ function KitaplarTab({ studentId }) {
       empty={books && books.length === 0}
       emptyProps={{ icon: <BookOpen size={22} />, title: 'Kitap yok', text: 'Öğrenci henüz kitaplığına kitap eklememiş.' }}
     >
-      <div className={s.stack}>
-        <div className={s.bookFilters}>
-          {/* Süzgeç öğrencinin GERÇEKTEN sahip olduğu kategorilerle sınırlı
-              (31 Eki 2026): 9/10/11'in kitapları okul dersi kitabı, TYT ve
-              AYT düğmeleri her zaman boş sonuç veriyordu. Aynı kalıp deneme
-              süzgecinde de var (`availableTypes`). */}
-          <PillGroup
-            options={BOOK_CAT_FILTERS.filter(
-              (o) => o.value === 'all' || mevcutKategoriler.has(o.value)
-            )}
-            value={cat}
-            onChange={(v) => { setCat(v); setSubj('all'); }}
-          />
-          <Select className={s.bookSubjSelect} value={subj} onChange={(e) => setSubj(e.target.value)} aria-label="Ders">
-            <option value="all">Tüm dersler</option>
-            {subjectOptions.map((n) => <option key={n} value={n}>{n}</option>)}
-          </Select>
-          <PillGroup options={BOOK_FORMAT_FILTERS} value={fmt} onChange={setFmt} />
-        </div>
-        <div className={s.examToolbar}>
-          <SearchInput
-            className={s.examSearch}
-            placeholder="Kitap ara (ör. 345, yayınevi)..."
-            aria-label="Kitap ara"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <SortMenu value={sortBy} options={BOOK_SORTS} onChange={setSortBy} />
-        </div>
+      <div className={s.konuWrap}>
+        <aside className={s.konuRail}>
+          <div className={s.railTools}>
+            {/* Süzgeç öğrencinin GERÇEKTEN sahip olduğu kategorilerle sınırlı
+                (31 Eki 2026): 9/10/11'in kitapları okul dersi kitabı, TYT ve
+                AYT düğmeleri her zaman boş sonuç veriyordu. Aynı kalıp deneme
+                süzgecinde de var (`availableTypes`). */}
+            <PillGroup
+              options={BOOK_CAT_FILTERS.filter(
+                (o) => o.value === 'all' || mevcutKategoriler.has(o.value)
+              )}
+              value={cat}
+              onChange={(v) => { setCat(v); setSubj(null); }}
+            />
+            <SearchInput
+              placeholder="Kitap ara (ör. 345, yayınevi)..."
+              aria-label="Kitap ara"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
 
-        {visible.length === 0 ? (
-          <Card><EmptyState icon={<BookOpen size={22} />} title="Sonuç yok" text="Bu filtreyle eşleşen kitap yok." /></Card>
-        ) : (
-          <>
-            {ders.length > 0 && (
-              <section className={s.konuSection}>
-                <h3 className={s.sectionTitle}>Ders Kitapları</h3>
-                <div className={s.bookList}>{ders.map((b) => <BookRow key={b.id} book={b} />)}</div>
-              </section>
-            )}
-            {okuma.length > 0 && (
-              <section className={s.konuSection}>
-                <h3 className={s.sectionTitle}>Okuma Kitapları</h3>
-                <div className={s.bookList}>{okuma.map((b) => <BookRow key={b.id} book={b} />)}</div>
-              </section>
-            )}
-          </>
-        )}
+          <ul className={s.railList}>
+            {rail.map((g) => {
+              const on = active && active.key === g.key;
+              const bitti = g.books.filter((b) => b.status === 'tamamlandi').length;
+              return (
+                <li key={g.key}>
+                  <button
+                    type="button"
+                    className={`${s.railItem} ${on ? s.railItemOn : ''}`}
+                    aria-current={on ? 'true' : undefined}
+                    onClick={() => setSubj(g.key)}
+                  >
+                    <span className={s.railTop}>
+                      <span className={s.railName}>{g.label}</span>
+                      <span className={s.railAvg}>{bitti}/{g.books.length}</span>
+                    </span>
+                    <ProgressBar value={(bitti / g.books.length) * 100} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        <div className={s.konuMain}>
+          {!active ? (
+            <Card><EmptyState icon={<BookOpen size={22} />} title="Sonuç yok" text="Bu filtreyle eşleşen kitap yok." /></Card>
+          ) : (
+            <>
+              <header className={s.konuHead}>
+                <div className={s.konuHeadTop}>
+                  <h3 className={s.konuHeadName}>{active.label}</h3>
+                  <div className={s.bookTools}>
+                    <PillGroup options={BOOK_FORMAT_FILTERS} value={fmt} onChange={setFmt} />
+                    <SortMenu value={sortBy} options={BOOK_SORTS} onChange={setSortBy} />
+                  </div>
+                </div>
+                <div className={s.konuFacts}>
+                  <span className={s.factAvg}>
+                    {active.books.filter((b) => b.status === 'tamamlandi').length}
+                  </span>
+                  <span className={s.factAvgUnit}>/ {active.books.length} kitap bitti</span>
+                  <span className={s.fact}>
+                    <span className={s.factValue}>
+                      {active.books.filter((b) => b.status === 'devam').length}
+                    </span> devam ediyor
+                  </span>
+                  <span className={s.fact}>
+                    <span className={s.factValue}>
+                      {active.books.reduce((n, b) => n + (b.topicCount || 0), 0)}
+                    </span> konu
+                  </span>
+                </div>
+                <ProgressBar
+                  value={(active.books.filter((b) => b.status === 'tamamlandi').length
+                    / active.books.length) * 100}
+                />
+              </header>
+
+              {listed.length === 0 ? (
+                <Card><EmptyState icon={<BookOpen size={22} />} title="Sonuç yok" text="Bu biçimde kitap yok." /></Card>
+              ) : (
+                <div className={s.bookList}>{listed.map((b) => <BookRow key={b.id} book={b} />)}</div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </TabState>
   );

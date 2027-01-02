@@ -507,12 +507,15 @@
   font-style: italic;
 }
 
-/* ---------- Konu Takibi ---------- */
+/* ---------- Ders şeridi + içerik (Konu Takibi · Kitaplar) ---------- */
 /* İki bölmeli çalışma ekranı (2 Oca 2027): solda kalıcı ders şeridi, sağda
-   seçili dersin konuları. Eskiden ders kartları ızgarası → detay sayfası diye
-   iki adımdı; hoca bir oturumda on derse bakarken her seferinde "Dersler"e
-   dönmek zorundaydı. Şerit kalıcı olunca ders değiştirmek tek tık ve dersler
-   birbiriyle karşılaştırılabilir kalıyor. */
+   seçili dersin içeriği. Eskiden ikisi de ızgara → detay sayfası diye iki
+   adımdı; hoca bir oturumda on derse bakarken her seferinde listeye dönmek
+   zorundaydı. Şerit kalıcı olunca ders değiştirmek tek tık ve dersler
+   birbiriyle karşılaştırılabilir kalıyor.
+   Konu Takibi'nde içerik konu-seviye listesi, Kitaplar'da o dersin kitapları
+   (kitap satırı açılınca içindeki konular). İkisi aynı sınıfları kullanıyor:
+   biri değişecekse ötekine de bak. */
 .konuWrap {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
@@ -636,6 +639,9 @@
   flex-wrap: wrap; gap: var(--space-3);
 }
 .konuHeadName { font-size: var(--fs-lg); font-weight: 600; color: var(--text); margin: 0; }
+/* Kitaplar: biçim süzgeci + sıralama. İkisi de seçili dersin İÇİNDE daraltma
+   yaptığı için şeritte değil, başlıkta duruyor. */
+.bookTools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .konuFacts {
   display: flex; align-items: baseline; flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
@@ -668,12 +674,3 @@
   .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .header { align-items: flex-start; }
 }
-
-/* Kitaplar sekmesinin "Ders Kitapları" / "Okuma Kitapları" bölümleri. Adı
-   Konu Takibi'nden kalma (ızgara oradan ödünç alınmıştı); Konu Takibi 2 Oca
-   2027'de ders şeridine geçince tek kullanıcısı burası kaldı. */
-.konuSection { display: flex; flex-direction: column; gap: var(--space-3); }
-
-/* Kitaplar derssel filtreleri */
-.bookFilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.bookSubjSelect { max-width: 180px; }
